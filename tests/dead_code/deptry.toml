@@ -13,3 +13,7 @@ requirements_files_dev = ["requirements-dev.txt"]
 # Só o código de produção: scripts/ é ferramenta de CI e usa dependências de dev de
 # propósito (tests/ já é excluído por padrão).
 extend_exclude = ["scripts"]
+# Pin de dependência transitiva, não import direto: o fastapi declara opentelemetry-api sem
+# limite superior e importa um módulo privado dele (ver o comentário no requirements.txt, #104).
+[tool.deptry.per_rule_ignores]
+DEP002 = ["opentelemetry-api"]

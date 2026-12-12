@@ -190,10 +190,17 @@ def test_calendar() -> TradingCalendar:
 def build_app(
     settings: Settings, redis_service: RedisService, calendar: TradingCalendar | None
 ) -> FastAPI:
-    """App com o estado já populado — sem lifespan, portanto sem I/O."""
+    """App com o estado já populado — sem lifespan, portanto sem I/O.
+
+    O ``openapi()`` aquece as rotas. O FastAPI (>= 0.163) só resolve as anotações dos
+    parâmetros no primeiro uso. Se esse uso cai dentro de um ``freeze_time``, o freezegun já
+    trocou ``datetime.date`` por ``FakeDate`` em todo módulo carregado, e a rota com
+    ``start: date`` não monta mais (``FastAPIError: Invalid args for response field``, #104).
+    """
     application = create_app(settings)
     application.state.redis_service = redis_service
     application.state.calendar = calendar
+    application.openapi()
     return application
 
 
@@ -233,7 +240,7 @@ async def proxied_client(
     """Cliente que entrega ao app o que o proxy entregaria.
 
     ``root_path`` no transporte espelha o que o servidor ASGI informa; com ROOT_PATH
-    definido, o FastAPI sobrescreve o valor de qualquer forma.
+    definido, o ``RootPathPrefixMiddleware`` sobrescreve o valor de qualquer forma.
     """
     transport = httpx.ASGITransport(app=proxied_app, root_path=proxy_mode.root_path)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:

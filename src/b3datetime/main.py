@@ -155,12 +155,13 @@ def _register_exception_handlers(app: FastAPI) -> None:
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Constrói a aplicação. Não executa I/O — isso é papel do ``lifespan``."""
     settings = settings or get_settings()
+    # Sem barra final: "/b3datetime/" e "/b3datetime" são o mesmo prefixo, e "/" é nenhum.
+    root_path = settings.root_path.rstrip("/")
 
     app = B3DateTimeAPI(
         title=settings.api_title,
         description=f"{settings.api_description}\n\n{auth_description(settings.api_key_required)}",
         version=settings.api_version,
-        root_path=settings.root_path.rstrip("/"),
         # Sem redirect de barra final: o Location era montado com o header Host recebido
         # do proxy e, atrás do Kong com preserve_host=false, apontava para o endereço
         # interno do upstream — destino inalcançável que ainda expunha IP e porta.
@@ -174,11 +175,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
 
-    # Corrige o scope antes de qualquer coisa que leia `path` (router, Mount). Ver o
-    # docstring de src/b3datetime/middleware.py. Registrado ANTES do CORS: o CORS precisa ser a
-    # camada mais externa (Sonar python:S8414), e a ordem entre os dois é indiferente —
-    # o CORS só olha método e headers.
-    app.add_middleware(RootPathPrefixMiddleware)
+    # Corrige o scope antes de qualquer coisa que leia `path` (router, Mount) e grava nele o
+    # ROOT_PATH — o que o parâmetro `root_path` do FastAPI fazia até ficar obsoleto (0.146).
+    # Ver o docstring de src/b3datetime/middleware.py. Registrado ANTES do CORS: o CORS
+    # precisa ser a camada mais externa (Sonar python:S8414), e a ordem entre os dois é
+    # indiferente — o CORS só olha método e headers.
+    app.add_middleware(RootPathPrefixMiddleware, root_path=root_path)
 
     # allow_credentials fica desligado: combinado com allow_origins=["*"], o Starlette
     # passa a refletir o Origin do chamador, o que equivale a confiar em toda origem

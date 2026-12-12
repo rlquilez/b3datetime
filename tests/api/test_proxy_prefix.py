@@ -200,7 +200,8 @@ async def test_root_path_com_barra_final_e_normalizado(
     """ROOT_PATH com barra final produzia caminhos com barra dupla."""
     prefixed = settings.model_copy(update={"root_path": PREFIX + "/"})
     app = build_app(prefixed, redis_service, test_calendar)
-    assert app.root_path == PREFIX
     async with _client(app) as c:
         assert (await c.get(f"/static/{FAVICON}")).status_code == 200
         assert (await c.get("/openapi.json")).json()["servers"] == [{"url": PREFIX}]
+        # Os links do root saem de scope["root_path"]: sem barra dupla.
+        assert (await c.get("/")).json()["docs"]["swagger"] == f"{PREFIX}/docs"

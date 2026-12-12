@@ -21,6 +21,7 @@ import fakeredis.aioredis
 import pytest
 import schemathesis
 from fastapi import FastAPI
+from schemathesis.checks import CheckFunction
 from schemathesis.python.asgi import shutdown_lifespans
 from schemathesis.specs.openapi.checks import positive_data_acceptance
 
@@ -76,5 +77,9 @@ def test_api_cumpre_o_proprio_contrato(case: schemathesis.Case[Any]) -> None:
     # inválidos pelo domínio: invertidos, acima do limite ou fora da janela. A aceitação
     # de dado "positivo" não vale ali — essa regra é provada à parte, pelo oráculo de
     # _validate_range em test_calendario.py.
-    excluidos = [positive_data_acceptance] if case.operation.path == "/v1/trading-days" else []
+    # Anotado com o alias do próprio Schemathesis: `list` é invariante, e a lista inferida
+    # não casava com o parâmetro `list[CheckFunction] | None` no mypy (#104).
+    excluidos: list[CheckFunction] = (
+        [positive_data_acceptance] if case.operation.path == "/v1/trading-days" else []
+    )
     case.call_and_validate(excluded_checks=excluidos)

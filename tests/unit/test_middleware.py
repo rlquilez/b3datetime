@@ -10,7 +10,7 @@ from starlette.types import Message, Receive, Scope, Send
 from b3datetime.middleware import RootPathPrefixMiddleware
 
 
-async def _run(scope: dict[str, Any]) -> dict[str, Any]:
+async def _run(scope: dict[str, Any], root_path: str = "") -> dict[str, Any]:
     """Executa o middleware sobre um app fake e devolve o scope que ele recebeu."""
     seen: dict[str, Any] = {}
 
@@ -23,7 +23,7 @@ async def _run(scope: dict[str, Any]) -> dict[str, Any]:
     async def send(_message: Message) -> None:
         return None
 
-    await RootPathPrefixMiddleware(inner)(scope, receive, send)
+    await RootPathPrefixMiddleware(inner, root_path=root_path)(scope, receive, send)
     return seen
 
 
@@ -60,3 +60,27 @@ async def test_sem_raw_path_so_path_e_alterado() -> None:
     seen = await _run({"type": "http", "root_path": "/p", "path": "/docs"})
     assert seen["path"] == "/p/docs"
     assert "raw_path" not in seen
+
+
+@pytest.mark.parametrize(
+    ("do_servidor", "path", "esperado"),
+    [
+        pytest.param("", "/docs", "/b3/docs", id="servidor-sem-root_path"),
+        pytest.param("/outro", "/docs", "/b3/docs", id="servidor-com-outro-root_path"),
+        pytest.param("/b3", "/b3/docs", "/b3/docs", id="kong-strip_path-false"),
+    ],
+)
+async def test_root_path_configurado_sobrescreve_o_do_servidor(
+    do_servidor: str, path: str, esperado: str
+) -> None:
+    """Com ROOT_PATH, o middleware grava ``scope["root_path"]`` antes de prefixar — o que o
+    ``FastAPI(root_path=...)`` fazia no ``__call__`` até ficar obsoleto (#104)."""
+    scope = {"type": "http", "root_path": do_servidor, "path": path, "raw_path": path.encode()}
+    seen = await _run(scope, root_path="/b3")
+    assert seen["root_path"] == "/b3"
+    assert seen["path"] == esperado
+    assert seen["raw_path"] == esperado.encode()
+
+
+async def test_root_path_configurado_nao_toca_o_lifespan() -> None:
+    assert await _run({"type": "lifespan"}, root_path="/b3") == {"type": "lifespan"}

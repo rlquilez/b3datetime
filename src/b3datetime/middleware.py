@@ -7,8 +7,8 @@ aplicação está montada — logo ``path`` sempre começa com ``root_path``. O 
 
 Atrás do Kong com ``strip_path: true`` (o padrão) o prefixo chega removido: ``path`` é
 ``/docs`` enquanto ``ROOT_PATH`` — necessário para que ``servers`` do OpenAPI e o
-"Try it out" do Swagger apontem para ``/<prefixo>`` — faz o FastAPI gravar
-``root_path="/<prefixo>"`` no scope. As rotas simples ainda casavam (a remoção era um
+"Try it out" do Swagger apontem para ``/<prefixo>`` — grava ``root_path="/<prefixo>"``
+no scope. As rotas simples ainda casavam (a remoção era um
 no-op), mas o ``Mount("/static")`` propagava ``root_path="/<prefixo>/static"`` para o
 ``StaticFiles``, que não conseguia removê-lo e procurava ``static/<arquivo>`` dentro do
 diretório de assets: 404 em todos os assets, documentação em branco em produção. O
@@ -18,6 +18,10 @@ Este middleware recompõe ``path`` (e ``raw_path``) prefixando ``root_path`` qua
 ainda não está lá. É exatamente o que o uvicorn faz com ``--root-path``; com
 ``strip_path: false`` ou ``--root-path`` o prefixo já vem em ``path`` e nada muda, então
 as duas configurações do Kong funcionam.
+
+Com ``ROOT_PATH`` configurado, é também este middleware que grava ``scope["root_path"]``,
+sobrescrevendo o que o servidor informou. Era o que o parâmetro ``root_path`` do
+``FastAPI()`` fazia no ``__call__``; o parâmetro está obsoleto desde o FastAPI 0.146 (#104).
 
 Ressalva: ``ROOT_PATH`` não pode ser prefixo de uma rota da própria API (``/v1``,
 ``/docs``, ``/redoc``, ``/static``, ``/openapi.json``) — a heurística "já começa com o
@@ -35,11 +39,15 @@ _PREFIXABLE_TYPES = frozenset({"http", "websocket"})
 class RootPathPrefixMiddleware:
     """Garante ``scope["path"].startswith(scope["root_path"])``."""
 
-    def __init__(self, app: ASGIApp) -> None:
+    def __init__(self, app: ASGIApp, root_path: str = "") -> None:
         self.app = app
+        # O ROOT_PATH já normalizado (sem barra final); "" deixa o do servidor.
+        self.root_path = root_path
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] in _PREFIXABLE_TYPES:
+            if self.root_path:
+                scope["root_path"] = self.root_path
             # Sem `root_path` no scope (None ou ""), não há prefixo a repor.
             root_path: str = scope.get("root_path", "")  # pragma: no mutate - None é equivalente
             path: str = scope["path"]

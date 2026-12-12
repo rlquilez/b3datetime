@@ -356,12 +356,31 @@ def test_cliente_padrao_usa_os_timeouts_configurados() -> None:
     assert kwargs["decode_responses"] is True
 
 
+def _root_path_configurado(root_path: str) -> object:
+    """O ROOT_PATH que ``create_app`` entrega ao middleware (dono do prefixo desde #104)."""
+    from b3datetime.main import create_app
+    from b3datetime.middleware import RootPathPrefixMiddleware
+
+    app = create_app(Settings(_env_file=None, root_path=root_path))
+    for middleware in app.user_middleware:
+        classe: object = middleware.cls
+        if classe is RootPathPrefixMiddleware:
+            return middleware.kwargs["root_path"]
+    raise AssertionError("RootPathPrefixMiddleware não está registrado")
+
+
 def test_root_path_perde_so_a_barra_final() -> None:
     """``rstrip("/")``: um prefixo que termina em outra letra fica intacto."""
+    assert _root_path_configurado("/LUX/") == "/LUX"
+    assert _root_path_configurado("/") == ""
+
+
+def test_app_nao_usa_o_parametro_root_path_obsoleto_do_fastapi() -> None:
+    """O ``root_path`` do ``FastAPI()`` está obsoleto desde a 0.146 e emite
+    ``FastAPIDeprecationWarning``; quem grava o prefixo no scope é o middleware (#104)."""
     from b3datetime.main import create_app
 
-    assert create_app(Settings(_env_file=None, root_path="/LUX/")).root_path == "/LUX"
-    assert create_app(Settings(_env_file=None, root_path="/")).root_path == ""
+    assert create_app(Settings(_env_file=None, root_path="/b3datetime")).root_path == ""
 
 
 async def test_middleware_sem_root_path_no_scope_nao_mexe_no_caminho() -> None:

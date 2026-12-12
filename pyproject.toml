@@ -29,6 +29,9 @@ addopts = """
     -m "not e2e and not diagramas"
 """
 asyncio_mode = "auto"
+# Explícito desde o pytest-asyncio 1.5, que avisa quando falta. "function" é o comportamento
+# de sempre aqui (toda fixture com escopo maior é síncrona) e o default futuro (#104).
+asyncio_default_fixture_loop_scope = "function"
 markers = [
     "integration: depende de recurso real — Redis em localhost:6379 (db 15), calendário BVMF real ou lifespan real",
     "slow: constrói calendários reais do exchange_calendars",
@@ -41,6 +44,10 @@ markers = [
 filterwarnings = [
     "error",
     "ignore::DeprecationWarning:dateutil",
+    # Emitido no import do próprio FastAPI (fastapi/telemetry importa `opentelemetry._logs`,
+    # obsoleto desde o opentelemetry-api 1.46), não pelo nosso código. Só esta mensagem:
+    # qualquer outra deprecação continua reprovando (#104).
+    "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning",
 ]
 
 # --------------------------------------------------------------------------- #
