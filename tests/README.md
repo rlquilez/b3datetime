@@ -851,15 +851,16 @@ Registro curto das escolhas, no formato *contexto → decisão → por quê*.
 
 ## Números atuais
 
-Medidos em 2026-12-12, na v2.2.1, com Python 3.15 (contagens com `pytest --co -q tests/<bloco>`; mutação, E2E e diagramas executados localmente com as mesmas versões do CI).
+Medidos em 2026-12-12, na v2.2.1 com a modernização do #116, em Python 3.15 (contagens com `pytest --co -q tests/<bloco>`; mutação, E2E e diagramas executados localmente com as mesmas versões do CI).
 
 | Métrica | Valor |
 |---|---|
-| Testes em processo | **729**: unitários 421 · componente 199 · integração 36 · property-based 25 (500 exemplos cada no CI) · arquitetura 48 |
+| Testes em processo | **732**: unitários 421 · componente 201 · integração 36 · property-based 25 (500 exemplos cada no CI) · arquitetura 49 |
 | Testes E2E | 75 contra a imagem, 5 deles no navegador; 53 contra a produção (22 exigem containers ou o token de métricas) |
 | Diagramas | 188 testes sobre os 15 diagramas dos `.md` e os 4 modelos da skill (estilo, Agentic Mermaid e render fiel ao GitHub nos modos claro e escuro) |
 | Cobertura de linhas e ramos | **100%** (`src/b3datetime`) |
-| Mutação | **99,92%** (1210 de 1211; o sobrevivente é o equivalente documentado `redirect_slashes=None`) |
+| Import da app | `import b3datetime.main` + `create_app()`: ~180 ms e 524 módulos, sem pandas, numpy, `exchange_calendars` nem redis (eram ~400 ms e 1132; imports preguiçosos, #118) |
+| Mutação | **99,92%** (1182 de 1183; o sobrevivente é o equivalente documentado `redirect_slashes=None`) |
 | Contrato | 8 operações · 23 pares (operação, código) · 100% com caso E2E |
 | DAST | 8 de 8 operações com 2xx · 0 alertas Low ou acima |
 | Carga | ~97 req/s · p95 de 1 a 9 ms por endpoint · health sob carga ≤ 1,5× o ocioso |
