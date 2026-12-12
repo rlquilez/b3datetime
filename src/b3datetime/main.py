@@ -12,7 +12,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Any, override
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -53,6 +53,17 @@ EXTERNAL_DOCS = {
 }
 
 
+def _completar_schema(schema: dict[str, Any], settings: Settings) -> dict[str, Any]:
+    """O que o FastAPI não gera: ``externalDocs`` e, se exigido, o esquema ``apikey``."""
+    schema["externalDocs"] = EXTERNAL_DOCS
+    if settings.api_key_required:
+        # O schema sempre tem `components` (os modelos de resposta): sem setdefault
+        # defensivo, cujo default nenhum teste conseguiria distinguir.
+        schema["components"]["securitySchemes"] = SECURITY_SCHEMES
+        schema["security"] = [{API_KEY_SCHEME: []}]
+    return schema
+
+
 class B3DateTimeAPI(FastAPI):
     """FastAPI cujo schema declara o esquema de segurança `apikey` quando ele é exigido.
 
@@ -62,16 +73,10 @@ class B3DateTimeAPI(FastAPI):
     cacheia o schema em ``openapi_schema``; a mutação abaixo é idempotente.
     """
 
+    @override
     def openapi(self) -> dict[str, Any]:
-        schema = super().openapi()
-        schema["externalDocs"] = EXTERNAL_DOCS
-        settings: Settings = self.state.settings
-        if settings.api_key_required:
-            # O schema sempre tem `components` (os modelos de resposta): sem setdefault
-            # defensivo, cujo default nenhum teste conseguiria distinguir.
-            schema["components"]["securitySchemes"] = SECURITY_SCHEMES
-            schema["security"] = [{API_KEY_SCHEME: []}]
-        return schema
+        # Delega a uma função comum: o mutmut não muta função decorada (@override).
+        return _completar_schema(super().openapi(), self.state.settings)
 
 
 def _log_metrics_status(settings: Settings) -> None:

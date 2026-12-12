@@ -2,6 +2,7 @@
 
 import secrets
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 import fakeredis
 import fakeredis.aioredis
@@ -43,6 +44,7 @@ async def _coletar(client: httpx.AsyncClient, caminho: str = "/metrics") -> Amos
     return _amostras(r.text)
 
 
+@asynccontextmanager
 async def _cliente(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
@@ -61,7 +63,7 @@ async def test_sem_token_valido_o_endpoint_responde_como_rota_inexistente(
     existe — nem com o "token" no header ele aparece."""
     cfg = Settings(_env_file=None, metrics_token=SecretStr(token) if token is not None else None)
     app = build_app(cfg, redis_service, test_calendar)
-    async for c in _cliente(app):
+    async with _cliente(app) as c:
         inexistente = await c.get("/nao-existe")
         for headers in ({}, {"Authorization": f"Bearer {token}"}):
             r = await c.get("/metrics", headers=headers)
@@ -99,7 +101,7 @@ async def test_401_nao_toca_o_redis(
     spy = SpyRedis(seeded_redis)
     service = RedisService(settings, client_factory=lambda: as_redis(spy), now_fn=clock)
     app = build_app(settings, service, test_calendar)
-    async for c in _cliente(app):
+    async with _cliente(app) as c:
         assert (await c.get("/metrics")).status_code == 401
         assert spy.calls["ping"] == 0
         assert (await c.get("/metrics", headers=AUTH)).status_code == 200
@@ -192,7 +194,7 @@ async def test_janela_do_calendario_no_fuso_das_settings(
     """O fuso vem das settings, não da máquina: Tóquio não é o fuso de nenhum ambiente
     de teste, então um ``tzinfo`` perdido mudaria o valor em qualquer lugar."""
     cfg = Settings(_env_file=None, metrics_token=SecretStr(TOKEN), timezone="Asia/Tokyo")
-    async for c in _cliente(build_app(cfg, redis_service, test_calendar)):
+    async with _cliente(build_app(cfg, redis_service, test_calendar)) as c:
         amostras = await _coletar(c)
     assert amostras[("b3datetime_calendar_coverage_start_timestamp_seconds", ())] == 1704034800.0
     assert amostras[("b3datetime_calendar_coverage_end_timestamp_seconds", ())] == 1735570800.0
@@ -220,7 +222,7 @@ async def test_redis_fora_e_fallback_do_cache(
 
 async def test_sem_calendario(settings: Settings, redis_service: RedisService) -> None:
     app = build_app(settings, redis_service, None)
-    async for c in _cliente(app):
+    async with _cliente(app) as c:
         amostras = await _coletar(c)
     assert amostras[("b3datetime_calendar_up", ())] == 0.0
     assert ("b3datetime_calendar_sessions", ()) not in amostras

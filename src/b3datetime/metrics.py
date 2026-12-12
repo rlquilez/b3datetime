@@ -28,7 +28,7 @@ import secrets
 from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from time import perf_counter
-from typing import Final
+from typing import Final, override
 
 from prometheus_client import (
     CollectorRegistry,
@@ -206,6 +206,7 @@ class _Composto(Collector):
     registry: CollectorRegistry
     estado: DependencyState
 
+    @override
     def collect(self) -> Iterable[Metric]:
         yield from self.registry.collect()
         yield from _series_do_estado(self.estado)

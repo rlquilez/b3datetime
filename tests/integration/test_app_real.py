@@ -59,7 +59,7 @@ async def test_calendario_real_responde_pelos_endpoints(cliente_real: httpx.Asyn
     assert info["sessions_count"] > 2000  # ~10 anos de pregões
 
     hoje = (await cliente_real.get("/v1/is-trading-day")).json()
-    assert date.fromisoformat(hoje["date"])
+    assert date.fromisoformat(hoje["date"]).isoformat() == hoje["date"]
     assert isinstance(hoje["is_trading_day"], bool)
 
 

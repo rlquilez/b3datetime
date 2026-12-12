@@ -8,6 +8,7 @@ quem prova é o teste em navegador, ``tests/e2e/test_documentacao_no_navegador.p
 """
 
 from html.parser import HTMLParser
+from typing import override
 
 import httpx
 import pytest
@@ -57,6 +58,7 @@ class _Inline(HTMLParser):
         self.violacoes: list[str] = []
         self._dentro_de: str | None = None
 
+    @override
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         nomes = {nome for nome, _ in attrs}
         if tag == "script" and "src" not in nomes:
@@ -73,10 +75,12 @@ class _Inline(HTMLParser):
         ]
         self._dentro_de = tag if tag == "script" else None
 
+    @override
     def handle_data(self, data: str) -> None:
         if self._dentro_de == "script" and data.strip():
             self.violacoes.append("<script> com corpo")
 
+    @override
     def handle_endtag(self, tag: str) -> None:
         if tag == "script":
             self._dentro_de = None
