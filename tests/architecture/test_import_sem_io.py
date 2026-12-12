@@ -9,9 +9,13 @@ evento de auditoria do interpretador; o teste reprova se houver:
 * qualquer arquivo aberto no diretório de trabalho — é onde mora o ``.env``, que o
   pydantic-settings lia no import quando havia ``Settings()`` em nível de módulo.
 
-Abrir módulos Python e o tzdata (o ``exchange_calendars`` carrega os fusos das bolsas) é
-esperado e não conta. O teste de integração ``test_import_nao_faz_io`` complementa este
-com a prova comportamental (Redis numa porta fechada).
+Abrir módulos Python é esperado e não conta. O teste de integração ``test_import_nao_faz_io``
+complementa este com a prova comportamental (Redis numa porta fechada).
+
+O segundo teste trava os imports preguiçosos (PEP 810, #118): importar a app e criá-la sem
+``lifespan`` não carrega as dependências pesadas que só o ``lifespan`` usa. Um ``import``
+comum novo, no nível de qualquer módulo, desfaria o ganho (~390 ms e ~600 módulos) em
+silêncio.
 """
 
 import json
@@ -38,11 +42,22 @@ SONDA = textwrap.dedent("""
 """)
 
 
-def test_importar_a_app_nao_abre_socket_subprocesso_nem_le_o_env(tmp_path: Path) -> None:
-    (tmp_path / ".env").write_text("TIMEZONE=Fuso/Inexistente\nREDIS_URL_ENV=redis://10.0.0.1:1\n")
+# Só o lifespan usa: o calendário BVMF (exchange_calendars, sobre pandas e numpy) e o
+# cliente do Redis.
+PESADOS = ("exchange_calendars", "pandas", "numpy", "redis")
+
+SONDA_PESADOS = textwrap.dedent(f"""
+    import json, sys
+    import b3datetime.main
+    b3datetime.main.create_app()
+    print(json.dumps(sorted(m for m in {PESADOS!r} if m in sys.modules)))
+""")
+
+
+def _rodar(sonda: str, cwd: Path) -> object:
     proc = subprocess.run(  # noqa: S603 - comando fixo, sem entrada externa
-        [sys.executable, "-c", SONDA],
-        cwd=tmp_path,
+        [sys.executable, "-c", sonda],
+        cwd=cwd,
         env={"PYTHONPATH": str(SRC), "PATH": "/usr/bin:/bin"},
         capture_output=True,
         text=True,
@@ -50,5 +65,15 @@ def test_importar_a_app_nao_abre_socket_subprocesso_nem_le_o_env(tmp_path: Path)
         check=False,
     )
     assert proc.returncode == 0, proc.stderr
-    eventos = json.loads(proc.stdout.strip().splitlines()[-1])
+    return json.loads(proc.stdout.strip().splitlines()[-1])
+
+
+def test_importar_a_app_nao_abre_socket_subprocesso_nem_le_o_env(tmp_path: Path) -> None:
+    (tmp_path / ".env").write_text("TIMEZONE=Fuso/Inexistente\nREDIS_URL_ENV=redis://10.0.0.1:1\n")
+    eventos = _rodar(SONDA, tmp_path)
     assert eventos == [], f"o import fez I/O proibido: {eventos}"
+
+
+def test_criar_a_app_sem_lifespan_nao_carrega_as_dependencias_pesadas(tmp_path: Path) -> None:
+    carregados = _rodar(SONDA_PESADOS, tmp_path)
+    assert carregados == [], f"import comum de dependência pesada no nível do módulo: {carregados}"

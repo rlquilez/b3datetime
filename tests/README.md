@@ -330,10 +330,10 @@ flowchart TB
 
 **Regras que o grafo de imports não alcança** (pytest, `tests/architecture/`):
 
-- `test_import_sem_io.py` — o `import b3datetime.main` roda num subprocesso com `sys.addaudithook`, num diretório com um `.env` plantado: nenhum socket, nenhum subprocesso, nenhum arquivo lido no diretório de trabalho. Prova a invariante "nada faz I/O no import" sem depender de cronômetro;
+- `test_import_sem_io.py` — o `import b3datetime.main` roda num subprocesso com `sys.addaudithook`, num diretório com um `.env` plantado: nenhum socket, nenhum subprocesso, nenhum arquivo lido no diretório de trabalho. Prova a invariante "nada faz I/O no import" sem depender de cronômetro. Um segundo teste trava os imports preguiçosos (PEP 810, #118): depois de `import b3datetime.main` e `create_app()`, nem `exchange_calendars`, nem pandas, nem numpy, nem redis estão em `sys.modules` (eram ~390 ms e ~600 módulos que só o `lifespan` usa);
 - `test_convencoes.py` — sobre a AST: nada instancia `Settings`/`create_app` em nível de módulo; nenhum `Depends(get_settings)`; `RedisService` e `build_bvmf_calendar` só são construídos no `lifespan`; modelos de resposta só no router que os declara; todo router está publicado.
 
-Sabotagens de referência: um `import fastapi` em `services` quebra o contrato "domínio sem web"; um `get_settings()` em nível de módulo faz o audit hook apontar a leitura do `.env`.
+Sabotagens de referência: um `import fastapi` em `services` quebra o contrato "domínio sem web"; um `get_settings()` em nível de módulo faz o audit hook apontar a leitura do `.env`; tirar o `__lazy_modules__` do `calendar_service.py` faz o teste dos imports pesados listar `exchange_calendars`, `numpy` e `pandas`.
 
 ### Código morto — `tests/dead_code/`
 
@@ -789,7 +789,7 @@ Cada invariante do [`CLAUDE.md`](../CLAUDE.md) nasceu de um bug. Reverter qualqu
 
 | Invariante | Bug que a originou | Teste que a trava |
 |---|---|---|
-| Nada faz I/O no import | o calendário quebrado matava o processo antes de o uvicorn abrir a porta (crash-loop sem log) | `integration/test_lifespan.py::test_import_nao_faz_io`, `architecture/test_import_sem_io.py` |
+| Nada faz I/O no import | o calendário quebrado matava o processo antes de o uvicorn abrir a porta (crash-loop sem log) | `integration/test_lifespan.py::test_import_nao_faz_io`, `architecture/test_import_sem_io.py` (I/O e imports pesados) |
 | O cliente do Redis nunca vira `None` | Redis fora no arranque → 503 **para sempre**, mesmo depois de ele voltar | `unit/test_redis_service.py::test_reconecta_depois_que_o_redis_volta`, `e2e/test_resiliencia.py` |
 | Cobertura ≠ primeira/última sessão | janela começando em feriado fazia a API rejeitar um período que ela responde | `unit/test_calendar_service.py::test_cobertura_e_sessoes_sao_distintas` |
 | Tempo decorrido em instantes, não em relógio de parede | na volta do horário de verão, 2 h reais contavam 1 h e um cache vencido seguia servido (#61) | `unit/test_redis_cache.py::test_idade_atravessa_o_fim_do_horario_de_verao`, `property/test_cache_estado.py` |
