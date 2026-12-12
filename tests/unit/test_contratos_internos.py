@@ -443,9 +443,15 @@ async def test_lifespan_da_app_popula_o_estado_sem_io(
     async def sem_conexao(_self: RedisService) -> None:
         return None
 
+    configurado: list[bool] = []
     monkeypatch.setattr(main_mod, "build_bvmf_calendar", lambda _s: calendario)
     monkeypatch.setattr(RedisService, "connect", sem_conexao)
+    monkeypatch.setattr(main_mod, "configure_logging", lambda: configurado.append(True))
     app = create_app(settings)
+    # create_app() não configura o logging...
+    assert configurado == []
     async with LifespanManager(app):
         assert app.state.calendar is calendario
         assert isinstance(app.state.redis_service, RedisService)
+        # ...o lifespan, sim: a imagem sobe pelo uvicorn, sem o __main__ (#110).
+        assert configurado == [True]

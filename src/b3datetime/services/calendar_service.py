@@ -159,7 +159,7 @@ def build_bvmf_calendar(
         "Calendário %s construído: %d sessões; cobertura de %s a %s",
         settings.exchange_name,
         len(trading_calendar),
-        coverage_start,
-        coverage_end,
+        # A cobertura efetiva: sem `end`, o fim é a última sessão — a variável local é None.
+        *trading_calendar.coverage,
     )
     return trading_calendar

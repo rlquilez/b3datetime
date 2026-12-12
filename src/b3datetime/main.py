@@ -76,7 +76,11 @@ class B3DateTimeAPI(FastAPI):
 
 
 def configure_logging() -> None:
-    """Configura o logging raiz. Chamado no entrypoint, não no import."""
+    """Configura o logging raiz. Chamado no arranque (``lifespan``), não no import.
+
+    Idempotente: ``basicConfig`` não faz nada se o logger raiz já tiver handler — o do
+    pytest, ou o de quem embutiu a app e configurou o próprio logging.
+    """
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
@@ -87,6 +91,10 @@ def configure_logging() -> None:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Constrói e libera os serviços da aplicação."""
     settings: Settings = app.state.settings
+    # Aqui e não só no `python -m b3datetime`: a imagem sobe pelo `uvicorn --factory`, que
+    # só configura os loggers dele — sem isto, todo log INFO da aplicação se perdia em
+    # produção, e os WARNING saíam sem formato pelo lastResort (#110).
+    configure_logging()
     logger.info("Iniciando B3 DateTime API v%s", settings.api_version)
     logger.info("Timezone: %s | Exchange: %s", settings.timezone, settings.exchange_name)
     # URL redigida: o formato documentado inclui credenciais, e logá-la crua escrevia a
