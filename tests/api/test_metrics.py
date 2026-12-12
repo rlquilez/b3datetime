@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from collections.abc import AsyncIterator
 
 import fakeredis
@@ -17,7 +18,9 @@ from b3datetime.services.calendar_service import TradingCalendar
 from b3datetime.services.redis_service import RedisService
 from tests.conftest import PREFIX, FakeClock, ProxyMode, SpyRedis, as_redis, build_app
 
-TOKEN = "Zm9vYmFyLXRva2VuLWRlLW1ldHJpY2FzLTEyMzQ1Njc4"
+# Gerado a cada execução, como no E2E: um literal com cara de credencial no repositório é
+# o que o gitleaks existe para barrar, e nenhum teste depende do valor.
+TOKEN = secrets.token_hex(32)
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 Amostras = dict[tuple[str, tuple[tuple[str, str], ...]], float]
 
