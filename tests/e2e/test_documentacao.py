@@ -14,18 +14,20 @@ from tests.e2e.conftest import Ambiente
 
 pytestmark = pytest.mark.e2e
 
-PAGINAS = {"swagger": "/docs", "redoc": "/redoc"}
+PAGINAS = frozendict({"swagger": "/docs", "redoc": "/redoc"})
 SCHEMA = "/openapi.json"
 
 # Todo atributo que o navegador (ou o JS de inicialização do Swagger UI) resolve contra a
 # URL da página; a do contrato fica em data-openapi-url desde #75.
 REFERENCIA = re.compile(r'(?:href|src|spec-url|data-openapi-url)="([^"]+)"')
-TIPOS = {
-    ".css": "text/css",
-    ".js": "text/javascript",
-    ".png": "image/png",
-    ".json": "application/json",
-}
+TIPOS = frozendict(
+    {
+        ".css": "text/css",
+        ".js": "text/javascript",
+        ".png": "image/png",
+        ".json": "application/json",
+    }
+)
 
 
 @pytest.mark.parametrize("pagina", sorted(PAGINAS.values()))

@@ -19,7 +19,7 @@ from tests.conftest import PREFIX, FakeClock, ProxyMode, SpyRedis, as_redis, bui
 # Gerado a cada execução, como no E2E: um literal com cara de credencial no repositório é
 # o que o gitleaks existe para barrar, e nenhum teste depende do valor.
 TOKEN = secrets.token_hex(32)
-AUTH = {"Authorization": f"Bearer {TOKEN}"}
+AUTH = frozendict({"Authorization": f"Bearer {TOKEN}"})
 Amostras = dict[tuple[str, tuple[tuple[str, str], ...]], float]
 
 

@@ -47,7 +47,7 @@ def _imagem_do_redis() -> str:
 IMAGEM_REDIS = _imagem_do_redis()
 CHAVE_ABERTURA = "b3:trading:hours:open"
 CHAVE_FECHAMENTO = "b3:trading:hours:close"
-HORARIOS = {"open": "10:00", "close": "17:00"}
+HORARIOS = frozendict({"open": "10:00", "close": "17:00"})
 TZ = ZoneInfo("America/Sao_Paulo")
 PRAZO_PRONTO_S = 120
 # Token de GET /metrics do ambiente principal: novo a cada execução, nunca fixo no repo.
@@ -83,7 +83,7 @@ class Ambiente:
     # Cliente do Redis do ambiente, para trocar chaves; só em containers.
     redis: redis.Redis | None = None
     # Horários semeados, quando conhecidos (em produção, não são).
-    horarios: dict[str, str] | None = None
+    horarios: frozendict[str, str] | None = None
     container: str | None = None
     # METRICS_TOKEN do ambiente; em produção não é conhecido (e não pode ser).
     metricas_token: str | None = None

@@ -40,28 +40,32 @@ ENDPOINTS = ["/", "/openapi.json", "/v1/hours", "/v1/hours/open", "/v1/calendar-
 ASSET_REF = re.compile(r'(?:href|src|spec-url|data-openapi-url)="([^"]+)"')
 # O que cada página tem de referenciar: a lista exata, para uma referência sumida (como a
 # do contrato quando o script inline saiu) reprovar em vez de deixar o teste mais fraco.
-PAGE_REFS = {
-    "/docs": {
-        f"./static/{SWAGGER_CSS}",
-        f"./static/{FAVICON}",
-        "./openapi.json",
-        f"./static/{SWAGGER_JS}",
-        f"./static/{SWAGGER_INIT_JS}",
-    },
-    "/redoc": {
-        f"./static/{DOCS_CSS}",
-        f"./static/{FAVICON}",
-        "./openapi.json",
-        f"./static/{REDOC_JS}",
-    },
-}
-CONTENT_TYPES = {
-    ".css": {"text/css"},
-    # O mimetypes do Python >= 3.12 (o projeto só roda 3.15) usa text/javascript.
-    ".js": {"text/javascript"},
-    ".png": {"image/png"},
-    ".json": {"application/json"},
-}
+PAGE_REFS = frozendict(
+    {
+        "/docs": {
+            f"./static/{SWAGGER_CSS}",
+            f"./static/{FAVICON}",
+            "./openapi.json",
+            f"./static/{SWAGGER_JS}",
+            f"./static/{SWAGGER_INIT_JS}",
+        },
+        "/redoc": {
+            f"./static/{DOCS_CSS}",
+            f"./static/{FAVICON}",
+            "./openapi.json",
+            f"./static/{REDOC_JS}",
+        },
+    }
+)
+CONTENT_TYPES = frozendict(
+    {
+        ".css": {"text/css"},
+        # O mimetypes do Python >= 3.12 (o projeto só roda 3.15) usa text/javascript.
+        ".js": {"text/javascript"},
+        ".png": {"image/png"},
+        ".json": {"application/json"},
+    }
+)
 # Placeholder do endereço interno do upstream, como o Kong o envia no header Host.
 UPSTREAM_HOST = "upstream-interno:8710"
 

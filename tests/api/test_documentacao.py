@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 import httpx
 import pytest
 
-from b3datetime.documentacao import pagina_redoc, pagina_swagger
+from b3datetime.documentacao import _html, pagina_redoc, pagina_swagger
 
 SWAGGER_ESPERADO = """<!DOCTYPE html>
 <html lang="pt-BR">
@@ -130,3 +130,20 @@ def test_titulo_e_url_sao_escapados() -> None:
     assert 'data-openapi-url="./a&quot;b.json"' in html
     assert "<title>&lt;b&gt;</title>" in pagina_redoc("<b>", "./c.json")
     assert 'spec-url="./a&quot;b.json"' in pagina_redoc("t", './a"b.json')
+
+
+def test_toda_interpolacao_e_escapada_e_o_texto_fixo_nao() -> None:
+    """O escape vem do modelo t-string (#119), não de quem escreve o campo: o texto fixo do
+    modelo passa intacto, e qualquer valor interpolado, de qualquer tipo, sai escapado."""
+    valor = '<a href="x">'
+    assert _html(t"<p>{valor}</p>") == "<p>&lt;a href=&quot;x&quot;&gt;</p>"
+    numero = 7
+    assert _html(t"<i>{numero}</i>") == "<i>7</i>"
+
+
+def test_conversao_e_formato_valem_antes_do_escape() -> None:
+    texto = "a'b"
+    assert _html(t"{texto!r}") == "&quot;a&#x27;b&quot;"
+    numero = 7
+    assert _html(t"[{numero:>3}]") == "[  7]"
+    assert _html(t"{'<b>'!s:>5}") == "  &lt;b&gt;"

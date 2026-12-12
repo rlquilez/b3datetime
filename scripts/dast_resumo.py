@@ -34,7 +34,7 @@ METODOS = frozenset({"get", "put", "post", "delete", "options", "head", "patch",
 # No traditional-json do ZAP, confiança "0" é falso positivo (alertFilter com
 # `newRisk: False Positive`): o alerta continua no relatório, mas não conta.
 FALSO_POSITIVO = "0"
-RISCOS = {"3": "Alto", "2": "Médio", "1": "Baixo", "0": "Informativo"}
+RISCOS = frozendict({"3": "Alto", "2": "Médio", "1": "Baixo", "0": "Informativo"})
 
 
 @dataclass(frozen=True, order=True)

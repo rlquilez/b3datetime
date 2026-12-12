@@ -21,21 +21,25 @@ from b3datetime.static import (
 
 # O mimetypes do Python >= 3.12 (o projeto só roda 3.15) usa text/javascript.
 JS_TYPES = {"text/javascript"}
-CONTENT_TYPES = {
-    SWAGGER_JS: JS_TYPES,
-    SWAGGER_CSS: {"text/css"},
-    REDOC_JS: JS_TYPES,
-    FAVICON: {"image/png"},
-}
+CONTENT_TYPES = frozendict(
+    {
+        SWAGGER_JS: JS_TYPES,
+        SWAGGER_CSS: {"text/css"},
+        REDOC_JS: JS_TYPES,
+        FAVICON: {"image/png"},
+    }
+)
 
 
 # Os assets do próprio projeto, que tiraram o script e o estilo inline das páginas (#75).
 # Pequenos por natureza: ficam fora do `> 1000 bytes`, que protege os vendorizados de um
 # download truncado; o que se confere é o conteúdo que a página depende.
-PROPRIOS = {
-    SWAGGER_INIT_JS: (JS_TYPES, "SwaggerUIBundle("),
-    DOCS_CSS: ({"text/css"}, "margin: 0"),
-}
+PROPRIOS = frozendict(
+    {
+        SWAGGER_INIT_JS: (JS_TYPES, "SwaggerUIBundle("),
+        DOCS_CSS: ({"text/css"}, "margin: 0"),
+    }
+)
 
 
 @pytest.mark.parametrize("asset", sorted(PROPRIOS))
@@ -112,7 +116,7 @@ def test_versoes_declaradas_batem_com_os_assets_vendorizados() -> None:
 # que decide os advisories: trocar um bundle sem rever esta tabela (e o #111, que acompanha
 # os advisories abaixo da 3.5) reprova. O ZAP não lê todo formato: o `n.version="3.4.13"`
 # minificado do ReDoc 2.5.4 passou despercebido por ele.
-DOMPURIFY_EMBUTIDO = {SWAGGER_JS: "3.4.17", REDOC_JS: "3.4.17"}
+DOMPURIFY_EMBUTIDO = frozendict({SWAGGER_JS: "3.4.17", REDOC_JS: "3.4.17"})
 _VERSAO_DO_DOMPURIFY = re.compile(r'DOMPurify(?:\.version="| )(\d+\.\d+\.\d+)')
 
 

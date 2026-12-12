@@ -37,12 +37,14 @@ router = APIRouter(include_in_schema=False)
 
 # Nenhuma resposta do endpoint pode ficar em cache intermediário: o 200 é um retrato do
 # instante, e o 401 não pode ser servido a quem depois apresentar o token.
-NO_STORE = {"Cache-Control": "no-store"}
-UNAUTHORIZED_DETAIL = {
-    "error": "Unauthorized",
-    "message": "Token de métricas ausente ou inválido",
-}
-UNAUTHORIZED_HEADERS = {"WWW-Authenticate": BEARER_CHALLENGE, **NO_STORE}
+NO_STORE = frozendict({"Cache-Control": "no-store"})
+UNAUTHORIZED_DETAIL = frozendict(
+    {
+        "error": "Unauthorized",
+        "message": "Token de métricas ausente ou inválido",
+    }
+)
+UNAUTHORIZED_HEADERS = frozendict({"WWW-Authenticate": BEARER_CHALLENGE, **NO_STORE})
 # O `Headers` do Starlette ignora a caixa do nome; a constante evita um literal na função.
 AUTHORIZATION = "authorization"
 

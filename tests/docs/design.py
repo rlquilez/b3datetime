@@ -18,51 +18,59 @@ FONTE = (
 LINHA = "#8895A9"
 
 # Papéis de nó (``classDef <papel> ...``): fundo, borda, espessura e texto.
-CLASSES = {
-    "entrada": "fill:#FFFFFF,stroke:#DCE4EC,stroke-width:1.5px,color:#334155",
-    "gateway": "fill:#F8FAFD,stroke:#B9CBDF,stroke-width:1.5px,color:#344C68",
-    "principal": "fill:#E8F7F2,stroke:#0F9F87,stroke-width:2.5px,color:#075E50",
-    "servico": "fill:#FFFFFF,stroke:#B9DCD1,stroke-width:1.5px,color:#356C60",
-    "dados": "fill:#FFFAF4,stroke:#E6CEB1,stroke-width:1.5px,color:#8B623C",
-    "externo": "fill:#FFFFFF,stroke:#DCE4EC,stroke-width:1.5px,color:#64748B",
-    "gate": "fill:#FFFFFF,stroke:#334155,stroke-width:2px,color:#334155",
-    "falha": "fill:#FDF3F4,stroke:#EBC4CB,stroke-width:1.5px,color:#9B3B4D",
-    # Estados do stateDiagram (saudável, degradado, não saudável).
-    "saudavel": "fill:#E8F7F2,stroke:#0F9F87,stroke-width:2px,color:#075E50",
-    "degradado": "fill:#FFFAF4,stroke:#E6CEB1,stroke-width:1.5px,color:#8B623C",
-}
+CLASSES = frozendict(
+    {
+        "entrada": "fill:#FFFFFF,stroke:#DCE4EC,stroke-width:1.5px,color:#334155",
+        "gateway": "fill:#F8FAFD,stroke:#B9CBDF,stroke-width:1.5px,color:#344C68",
+        "principal": "fill:#E8F7F2,stroke:#0F9F87,stroke-width:2.5px,color:#075E50",
+        "servico": "fill:#FFFFFF,stroke:#B9DCD1,stroke-width:1.5px,color:#356C60",
+        "dados": "fill:#FFFAF4,stroke:#E6CEB1,stroke-width:1.5px,color:#8B623C",
+        "externo": "fill:#FFFFFF,stroke:#DCE4EC,stroke-width:1.5px,color:#64748B",
+        "gate": "fill:#FFFFFF,stroke:#334155,stroke-width:2px,color:#334155",
+        "falha": "fill:#FDF3F4,stroke:#EBC4CB,stroke-width:1.5px,color:#9B3B4D",
+        # Estados do stateDiagram (saudável, degradado, não saudável).
+        "saudavel": "fill:#E8F7F2,stroke:#0F9F87,stroke-width:2px,color:#075E50",
+        "degradado": "fill:#FFFAF4,stroke:#E6CEB1,stroke-width:1.5px,color:#8B623C",
+    }
+)
 
 # Papéis de subgrafo (``style <id> ...``).
-GRUPOS = {
-    "container": "fill:#F8FCFA,stroke:#C8E5DA,stroke-width:1.5px,color:#257361",
-    "estatica": "fill:#F8FAFD,stroke:#B9CBDF,stroke-width:1.5px,color:#344C68",
-    "consolidacao": "fill:#FFFAF4,stroke:#E6CEB1,stroke-width:1.5px,color:#8B623C",
-}
+GRUPOS = frozendict(
+    {
+        "container": "fill:#F8FCFA,stroke:#C8E5DA,stroke-width:1.5px,color:#257361",
+        "estatica": "fill:#F8FAFD,stroke:#B9CBDF,stroke-width:1.5px,color:#344C68",
+        "consolidacao": "fill:#FFFAF4,stroke:#E6CEB1,stroke-width:1.5px,color:#8B623C",
+    }
+)
 
 # O painel claro que envolve as mensagens de uma sequência: sem ele, o texto das
 # mensagens fica direto sobre o #0d1117 do modo escuro.
 PAINEL = "rect rgb(248, 250, 252)"
 
-_BASE = {
-    "fontFamily": FONTE,
-    "fontSize": "15px",
-    "primaryColor": "#FFFFFF",
-    "primaryTextColor": "#334155",
-    "primaryBorderColor": "#DCE4EC",
-    "nodeBorder": "#DCE4EC",
-    "lineColor": LINHA,
-    "textColor": "#475569",
-    "edgeLabelBackground": "#FFFFFF",
-}
+_BASE = frozendict(
+    {
+        "fontFamily": FONTE,
+        "fontSize": "15px",
+        "primaryColor": "#FFFFFF",
+        "primaryTextColor": "#334155",
+        "primaryBorderColor": "#DCE4EC",
+        "nodeBorder": "#DCE4EC",
+        "lineColor": LINHA,
+        "textColor": "#475569",
+        "edgeLabelBackground": "#FFFFFF",
+    }
+)
 
 # Ajustes de layout que cada diagrama pode escolher, com a faixa aceita.
-AJUSTES = {
-    ("layout",): ("dagre", "elk"),
-    ("flowchart", "nodeSpacing"): range(10, 91),
-    ("flowchart", "rankSpacing"): range(10, 91),
-    ("flowchart", "wrappingWidth"): range(200, 801),
-    ("sequence", "actorMargin"): range(30, 91),
-}
+AJUSTES = frozendict(
+    {
+        ("layout",): ("dagre", "elk"),
+        ("flowchart", "nodeSpacing"): range(10, 91),
+        ("flowchart", "rankSpacing"): range(10, 91),
+        ("flowchart", "wrappingWidth"): range(200, 801),
+        ("sequence", "actorMargin"): range(30, 91),
+    }
+)
 
 
 def config_fluxo() -> dict[str, Any]:
@@ -162,11 +170,13 @@ def config_sequencia() -> dict[str, Any]:
     }
 
 
-CONFIGS = {
-    "flowchart": config_fluxo,
-    "stateDiagram-v2": config_estado,
-    "sequenceDiagram": config_sequencia,
-}
+CONFIGS = frozendict(
+    {
+        "flowchart": config_fluxo,
+        "stateDiagram-v2": config_estado,
+        "sequenceDiagram": config_sequencia,
+    }
+)
 
 
 def _cores(valor: object) -> set[str]:

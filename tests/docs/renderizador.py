@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
 PASTA = Path(__file__).resolve().parent
 MERMAID_JS = PASTA / "node_modules" / "mermaid" / "dist" / "mermaid.min.js"
-FUNDOS = {"claro": "#ffffff", "escuro": "#0d1117"}
+FUNDOS = frozendict({"claro": "#ffffff", "escuro": "#0d1117"})
 # Largura do iframe do diagrama no github.com (medida com Playwright em 2026-10-07): 1012 px
 # na visualização de um arquivo .md, mas só 838 px no README da página inicial do
 # repositório — a que mais gente vê. Os modelos da skill usam a mais estreita.

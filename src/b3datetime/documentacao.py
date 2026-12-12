@@ -21,65 +21,63 @@ da borda bloquearia a cada visita.
 
 Os caminhos são relativos (``./``): o navegador os resolve contra a URL pública, com ou
 sem o prefixo do Kong (ver ``OPENAPI_RELATIVE_URL`` em ``main.py``).
+
+Os modelos são t-strings (PEP 750, 3.14), e :func:`_html` escapa **toda** interpolação. Com
+``str.format``, o escape era chamado à mão em cada valor variável (#119): um campo novo
+esquecido seria XSS na página de documentação. Agora não há como interpolar sem escapar.
 """
 
 from html import escape
+from string.templatelib import Interpolation, Template, convert
 
 from b3datetime.static import DOCS_CSS, FAVICON, REDOC_JS, SWAGGER_CSS, SWAGGER_INIT_JS, SWAGGER_JS
 
-_SWAGGER = """<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{titulo}</title>
-<link rel="stylesheet" href="./static/{css}">
-<link rel="icon" href="./static/{favicon}">
-</head>
-<body>
-<div id="swagger-ui" data-openapi-url="{openapi}"></div>
-<script src="./static/{bundle}"></script>
-<script src="./static/{init}"></script>
-</body>
-</html>
-"""
 
-_REDOC = """<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{titulo}</title>
-<link rel="stylesheet" href="./static/{css}">
-<link rel="icon" href="./static/{favicon}">
-</head>
-<body>
-<noscript>O ReDoc precisa de JavaScript para exibir a documentação.</noscript>
-<redoc spec-url="{openapi}" disable-telemetry="true"></redoc>
-<script type="module" src="./static/{bundle}"></script>
-</body>
-</html>
-"""
+def _html(modelo: Template) -> str:
+    """Junta o modelo, escapando cada interpolação (com a conversão e o formato pedidos)."""
+    return "".join(
+        escape(format(convert(parte.value, parte.conversion), parte.format_spec))
+        if isinstance(parte, Interpolation)
+        else parte
+        for parte in modelo
+    )
 
 
 def pagina_swagger(titulo: str, openapi_url: str) -> str:
     """HTML de ``/docs``: o Swagger UI, sem script inline."""
-    return _SWAGGER.format(
-        titulo=escape(titulo),
-        openapi=escape(openapi_url),
-        css=SWAGGER_CSS,
-        favicon=FAVICON,
-        bundle=SWAGGER_JS,
-        init=SWAGGER_INIT_JS,
-    )
+    return _html(t"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{titulo}</title>
+<link rel="stylesheet" href="./static/{SWAGGER_CSS}">
+<link rel="icon" href="./static/{FAVICON}">
+</head>
+<body>
+<div id="swagger-ui" data-openapi-url="{openapi_url}"></div>
+<script src="./static/{SWAGGER_JS}"></script>
+<script src="./static/{SWAGGER_INIT_JS}"></script>
+</body>
+</html>
+""")
 
 
 def pagina_redoc(titulo: str, openapi_url: str) -> str:
     """HTML de ``/redoc``: o ReDoc 3, sem estilo inline e sem telemetria."""
-    return _REDOC.format(
-        titulo=escape(titulo),
-        openapi=escape(openapi_url),
-        css=DOCS_CSS,
-        favicon=FAVICON,
-        bundle=REDOC_JS,
-    )
+    return _html(t"""<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{titulo}</title>
+<link rel="stylesheet" href="./static/{DOCS_CSS}">
+<link rel="icon" href="./static/{FAVICON}">
+</head>
+<body>
+<noscript>O ReDoc precisa de JavaScript para exibir a documentação.</noscript>
+<redoc spec-url="{openapi_url}" disable-telemetry="true"></redoc>
+<script type="module" src="./static/{REDOC_JS}"></script>
+</body>
+</html>
+""")

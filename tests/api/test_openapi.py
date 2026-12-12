@@ -28,16 +28,18 @@ from scripts.gerar_openapi import SNAPSHOT, contrato_servido, serializar
 from tests.conftest import build_app
 
 HOURS_CODES = {"200", "404", "502", "503"}
-DOCUMENTED_CODES: dict[str, set[str]] = {
-    "/": {"200"},
-    "/v1/hours": HOURS_CODES,
-    "/v1/hours/open": HOURS_CODES,
-    "/v1/hours/close": HOURS_CODES,
-    "/v1/health": {"200", "503"},
-    "/v1/is-trading-day": {"200", "503"},
-    "/v1/calendar-info": {"200", "503"},
-    "/v1/trading-days": {"200", "400", "422", "503"},
-}
+DOCUMENTED_CODES: frozendict[str, set[str]] = frozendict(
+    {
+        "/": {"200"},
+        "/v1/hours": HOURS_CODES,
+        "/v1/hours/open": HOURS_CODES,
+        "/v1/hours/close": HOURS_CODES,
+        "/v1/health": {"200", "503"},
+        "/v1/is-trading-day": {"200", "503"},
+        "/v1/calendar-info": {"200", "503"},
+        "/v1/trading-days": {"200", "400", "422", "503"},
+    }
+)
 
 
 def _api_routes(routes: Iterable[Any]) -> Iterator[APIRoute]:

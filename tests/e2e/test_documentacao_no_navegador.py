@@ -44,7 +44,7 @@ CSP_DO_DOCS = (
 # /redoc exige. A busca do ReDoc 3 roda na própria página; a do 2.x criava um worker a
 # partir de blob: e precisava ficar desligada (#111).
 CSP_DO_REDOC = CSP_DO_DOCS.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'")
-CSP_POR_PAGINA = {"/docs": CSP_DO_DOCS, "/redoc": CSP_DO_REDOC}
+CSP_POR_PAGINA = frozendict({"/docs": CSP_DO_DOCS, "/redoc": CSP_DO_REDOC})
 
 # Violações aceitas, cada uma com motivo — bloquear é o desejado, nada de terceiros:
 TOLERADOS = (
