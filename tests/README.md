@@ -850,12 +850,12 @@ Registro curto das escolhas, no formato *contexto → decisão → por quê*.
 
 ## Números atuais
 
-Medidos em 2026-12-12, na v2.2.0 (contagens com `pytest --co -q tests/<bloco>`; mutação, E2E e diagramas executados localmente com as mesmas versões do CI).
+Medidos em 2026-12-12, na v2.2.1, com Python 3.15 (contagens com `pytest --co -q tests/<bloco>`; mutação, E2E e diagramas executados localmente com as mesmas versões do CI).
 
 | Métrica | Valor |
 |---|---|
-| Testes em processo | **726**: unitários 421 · componente 196 · integração 36 · property-based 25 (500 exemplos cada no CI) · arquitetura 48 |
-| Testes E2E | 74 contra a imagem, 4 deles no navegador; 52 contra a produção (22 exigem containers ou o token de métricas) |
+| Testes em processo | **729**: unitários 421 · componente 199 · integração 36 · property-based 25 (500 exemplos cada no CI) · arquitetura 48 |
+| Testes E2E | 75 contra a imagem, 5 deles no navegador; 53 contra a produção (22 exigem containers ou o token de métricas) |
 | Diagramas | 188 testes sobre os 15 diagramas dos `.md` e os 4 modelos da skill (estilo, Agentic Mermaid e render fiel ao GitHub nos modos claro e escuro) |
 | Cobertura de linhas e ramos | **100%** (`src/b3datetime`) |
 | Mutação | **99,92%** (1210 de 1211; o sobrevivente é o equivalente documentado `redirect_slashes=None`) |

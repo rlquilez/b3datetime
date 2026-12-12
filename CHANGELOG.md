@@ -7,6 +7,17 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não publicado]
 
+## [2.2.1] - 2026-12-12
+
+### Alterado
+
+- A imagem passa a rodar **Python 3.15** sobre a `python:3.15-slim` oficial (Debian 13), no lugar da `python:3.14-alpine`, fixada por digest como antes. As correções de segurança do sistema continuam entrando a cada build (`apt-get upgrade`), e o Trivy bloqueante segue reprovando qualquer CRITICAL/HIGH com correção publicada. Nada muda no contrato da API. O usuário sem privilégios mantém uid/gid 1001, então volumes montados não mudam de dono. (#113)
+- O `/redoc` passa ao **ReDoc 3.3.0**. A documentação mostra uma tag por vez, em rotas como `#/horarios-de-operacao/<operação>`, e a **busca volta**: no 2.x ela precisava ficar desligada, porque criava um worker que a CSP da borda bloqueia, e no 3.x roda na própria página. A telemetria do ReDoc 3, ligada por padrão, fica desligada. (#111)
+
+### Segurança
+
+- O ReDoc 3.3.0 embute o DOMPurify 3.4.17. O 3.4.13 do ReDoc 2.5.4 era afetado por cinco advisories de XSS (GHSA-p98j-92pf-mc4p, GHSA-6688-9rhm-gjv2, GHSA-mrv2-3pqr-j5jr, GHSA-c6gr-qvv4-5v3f e GHSA-cg2g-xh64-v4q7), que o ZAP não detectava naquele bundle. Os dois que restam abaixo do DOMPurify 3.5 dependem do `SAFE_FOR_TEMPLATES`, que nem o Swagger UI nem o ReDoc usam aqui, e seguem acompanhados. (#111)
+
 ## [2.2.0] - 2026-12-12
 
 ### Adicionado
@@ -216,7 +227,8 @@ Primeira versão da API, desenvolvida entre 2025-12-26 e 2026-03-12.
 - Imagem Docker multi-arquitetura (`linux/amd64`, `linux/arm64`) publicada por GitHub Actions.
 - Timezone `America/Sao_Paulo` em todas as operações de data e hora.
 
-[Não publicado]: https://github.com/rlquilez/b3datetime/compare/v2.2.0...HEAD
+[Não publicado]: https://github.com/rlquilez/b3datetime/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/rlquilez/b3datetime/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/rlquilez/b3datetime/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/rlquilez/b3datetime/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/rlquilez/b3datetime/compare/v2.0.4...v2.1.0
