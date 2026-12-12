@@ -17,7 +17,7 @@ from b3datetime.static import (
     SWAGGER_UI_VERSION,
 )
 
-# O mimetypes do Python >= 3.12 (o projeto só roda 3.14) usa text/javascript.
+# O mimetypes do Python >= 3.12 (o projeto só roda 3.15) usa text/javascript.
 JS_TYPES = {"text/javascript"}
 CONTENT_TYPES = {
     SWAGGER_JS: JS_TYPES,

@@ -335,7 +335,7 @@ async def test_valores_em_bytes_sao_decodificados(settings: Settings, clock: Fak
 async def test_conexao_concorrente_conecta_uma_vez(settings: Settings, clock: FakeClock) -> None:
     """Double-checked locking de `_ensure_client`: duas requisições simultâneas com o
     cliente ainda nulo. A segunda espera o lock e reaproveita o cliente da primeira —
-    um único cliente criado, um único ping. No Python 3.14 o ping do fakeredis não
+    um único cliente criado, um único ping. Desde o Python 3.14 o ping do fakeredis não
     cede o loop, então só um ping que realmente suspende exercita esse caminho."""
 
     class SlowPingClient:

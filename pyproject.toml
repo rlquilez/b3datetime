@@ -2,7 +2,7 @@
 name = "b3datetime"
 version = "2.2.0"
 description = "API REST para consultar horários de operação e dias de negociação da B3"
-requires-python = ">=3.14"
+requires-python = ">=3.15"
 
 # NOTA: este projeto NÃO deve ser instalado como pacote (nem com `pip install -e .`).
 # Layout src: o pacote é `src/b3datetime/` e os testes o importam da árvore de trabalho
@@ -79,7 +79,7 @@ output = "coverage.xml"
 # ruff
 # --------------------------------------------------------------------------- #
 [tool.ruff]
-target-version = "py314"
+target-version = "py315"
 line-length = 100
 extend-exclude = [".history", "htmlcov", ".venv", "venv", "mutants"]
 
@@ -121,7 +121,7 @@ select = [
     "ISC",   # concatenação implícita de strings
 ]
 # Avaliadas e deixadas de fora:
-# - TC (flake8-type-checking): com as anotações adiadas do 3.14, mover imports para
+# - TC (flake8-type-checking): com as anotações adiadas (PEP 649, desde o 3.14), mover imports para
 #   `if TYPE_CHECKING:` quebra a resolução de anotações em runtime do FastAPI/pydantic.
 # - D (pydocstyle): só estilo; as docstrings são em pt-BR e o Sonar já cobre o essencial.
 # - FBT, EM, INP: estilo (booleans posicionais, mensagem de exceção em variável) ou
@@ -165,7 +165,7 @@ indent-style = "space"
 # mypy
 # --------------------------------------------------------------------------- #
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.15"
 # Strict em tudo — código, scripts de CI e testes: um teste mal tipado também é um
 # teste que pode estar testando a coisa errada.
 files = ["src", "scripts", "tests"]

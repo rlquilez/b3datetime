@@ -1,20 +1,23 @@
 # Imagem multi-stage da B3 DateTime API.
-# Python 3.14 é a única versão do projeto: runtime da imagem, requires-python, alvo do
+# Python 3.15 é a única versão do projeto: runtime da imagem, requires-python, alvo do
 # ruff e do mypy, sonar.python.version e o job de testes do CI.
 #
-# Base Alpine oficial, fixada por digest; o Dependabot propõe o digest novo a cada
-# semana e o PR passa pelo CI antes de ser adotado. A python:3.14-slim trazia o
-# userland Debian inteiro (perl, util-linux, apt, pam, login, tar, ncurses) que a
-# aplicação nunca executa: eram 173 alertas do Trivy no code scanning, 150 deles
-# sem correção no Debian (#39). Todas as dependências compiladas (numpy, pandas,
-# pydantic-core, uvloop, httptools, watchfiles, websockets, PyYAML) publicam wheels
-# musllinux para cp314, então o build não precisa de compilador.
-# A tag é 3.14-alpine, e não 3.14-alpineX.Y: quando a imagem oficial muda de
-# release do Alpine, a troca chega como PR de digest em vez de a tag fixada parar
-# de receber atualizações em silêncio.
+# Base python:3.15-slim oficial (Debian 13, "trixie"), fixada por digest; o Dependabot
+# propõe o digest novo a cada semana e o PR passa pelo CI antes de ser adotado (#113).
+# Até a v2.2.0 a base foi Alpine (#39): a slim traz o userland Debian inteiro (perl,
+# util-linux, apt, pam, login, tar, ncurses), que a aplicação nunca executa, e os alertas
+# sem correção dele lotavam o code scanning. O tratamento disso está no SARIF do Trivy
+# (ver o job docker-verify do ci.yml); o Trivy bloqueante segue barrando CRITICAL/HIGH com
+# correção publicada.
+# Todas as dependências compiladas (numpy, pandas, pydantic-core, uvloop, httptools,
+# watchfiles, websockets, PyYAML) publicam wheels manylinux para cp315, então o build não
+# precisa de compilador — e a slim não tem um: uma dependência sem wheel falha o build.
+# A tag é 3.15-slim, e não 3.15-slim-trixie: quando a imagem oficial muda de release do
+# Debian, a troca chega como PR de digest em vez de a tag fixada parar de receber
+# atualizações em silêncio.
 
 # Stage 1: build das dependências
-FROM python:3.14-alpine@sha256:fc403c2c50f4565c87acd31ec1c134cd3bbd7819a35f3018307515d7ed1f6c86 AS builder
+FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS builder
 
 WORKDIR /app
 
@@ -22,13 +25,14 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --user -r requirements.txt
 
 # Stage 2: runtime
-FROM python:3.14-alpine@sha256:fc403c2c50f4565c87acd31ec1c134cd3bbd7819a35f3018307515d7ed1f6c86 AS runtime
+FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d AS runtime
 
 # Usuário sem privilégios. O container rodava como root, o que o Trivy sinaliza
 # como misconfiguração e amplia o impacto de qualquer execução indevida de código.
-# uid/gid 1001, os mesmos da época da base Debian.
-RUN addgroup -S -g 1001 app && \
-    adduser -S -D -u 1001 -G app -h /home/app app
+# uid/gid 1001, os mesmos desde a primeira base Debian (e na Alpine, entre #39 e #113).
+RUN groupadd --system --gid 1001 app && \
+    useradd --system --uid 1001 --gid app --home-dir /home/app --create-home \
+            --shell /usr/sbin/nologin app
 
 WORKDIR /app
 
@@ -50,15 +54,18 @@ RUN python -m pip uninstall -y pip setuptools wheel 2>/dev/null || true; \
 COPY --from=builder --chown=app:app /root/.local /home/app/.local
 
 # Patches de segurança publicados depois do digest fixado. O CI passa um
-# APK_REFRESH novo a cada run (run_id-run_attempt), o que invalida o cache só a
-# partir daqui. Com a base Debian, o `apt-get upgrade` equivalente vinha do cache do
-# GitHub Actions enquanto o digest da base não mudava: os patches nunca entravam e
-# o Trivy bloqueante passou a reprovar todo build (#39). As dependências ficam na
-# camada anterior e continuam em cache. Qualquer RUN adicionado depois deste ARG
-# também é refeito a cada run.
-ARG APK_REFRESH=local
-RUN echo "apk upgrade (APK_REFRESH=${APK_REFRESH})" && \
-    apk upgrade --no-cache
+# OS_REFRESH novo a cada run (run_id-run_attempt), o que invalida o cache só a
+# partir daqui. Sem a chave, este `apt-get upgrade` vinha do cache do GitHub Actions
+# enquanto o digest da base não mudava: os patches nunca entravam e o Trivy bloqueante
+# passou a reprovar todo build (#39). As dependências ficam na camada anterior e
+# continuam em cache. Qualquer RUN adicionado depois deste ARG também é refeito a cada
+# run. As listas do apt saem da camada: sem elas, nada instala pacote no runtime.
+ARG OS_REFRESH=local
+RUN echo "apt-get upgrade (OS_REFRESH=${OS_REFRESH})" && \
+    apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get upgrade -y && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 # Layout src: o pacote vive em src/b3datetime/ no repositório e em /app/b3datetime na
 # imagem. O uvicorn põe o diretório de trabalho (/app) no sys.path (--app-dir ".").

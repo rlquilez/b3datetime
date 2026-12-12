@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  PYTHON_VERSION: "3.14"
+  PYTHON_VERSION: "3.15"
 
 jobs:
   lint:
@@ -126,7 +126,7 @@ jobs:
 
       # Funções, classes e atributos sem uso em src/ ([tool.vulture]: confiança 60,
       # handlers por decorador ignorados, whitelist revisada em tests/dead_code/).
-      # Precisa do 3.14: o código usa a sintaxe `except A, B:` (PEP 758).
+      # Precisa da versão do projeto: o código usa a sintaxe `except A, B:` (PEP 758, ≥ 3.14).
       - name: vulture (código sem uso)
         run: vulture
 
@@ -215,8 +215,8 @@ jobs:
     # Um job por bloco de teste em processo, cada um com o próprio nome no grafo do run
     # e o próprio relatório. A cobertura de cada bloco é parcial por definição; o gate
     # de 90% é aplicado uma vez só, sobre a soma, no job "Cobertura · combinada".
-    # Só o 3.14: é o runtime da imagem e a única versão declarada em requires-python
-    # (a matriz com o 3.11 foi removida em #45).
+    # Só o 3.15: é o runtime da imagem e a única versão declarada em requires-python
+    # (a matriz com o 3.11 foi removida em #45; o 3.14 deu lugar ao 3.15 em #113).
     name: ${{ matrix.nome }}
     timeout-minutes: 15
     runs-on: ubuntu-latest
@@ -695,21 +695,21 @@ jobs:
       contents: read
       security-events: write # SARIF do Trivy da imagem
     outputs:
-      apk-refresh: ${{ steps.refresh.outputs.value }}
+      os-refresh: ${{ steps.refresh.outputs.value }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      # Chave que invalida a camada `apk upgrade` do Dockerfile a cada execução.
+      # Chave que invalida a camada `apt-get upgrade` do Dockerfile a cada execução.
       # Sem ela, o cache do GHA reaproveitava a camada de upgrade enquanto o digest
-      # da base não mudava: com a base Debian, os patches publicados depois nunca
-      # entraram e o Trivy bloqueante passou a reprovar todo build (#39). O
+      # da base não mudava: os patches publicados depois nunca entravam e o Trivy
+      # bloqueante passou a reprovar todo build (#39). O
       # docker-publish recebe esta mesma chave, então a camada amd64 publicada é
       # exatamente a escaneada aqui — inclusive em "re-run failed jobs", que
       # preserva os outputs deste job.
-      - name: Chave de atualização do apk
+      - name: Chave de atualização do sistema
         id: refresh
         run: echo "value=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
 
@@ -730,7 +730,7 @@ jobs:
           tags: b3datetime:ci
           # BUILD_SHA vira o campo `build` de GET /: o pós-deploy o compara com o commit.
           build-args: |
-            APK_REFRESH=${{ steps.refresh.outputs.value }}
+            OS_REFRESH=${{ steps.refresh.outputs.value }}
             BUILD_SHA=${{ github.sha }}
           cache-from: type=gha,scope=verify
           cache-to: type=gha,mode=max,scope=verify
@@ -749,6 +749,13 @@ jobs:
         if: always()
         run: docker rm -f smoke-app smoke-redis >/dev/null 2>&1 || true
 
+      # Só o que tem correção publicada vai para o code scanning. A base Debian
+      # (python:3.15-slim, #113) carrega ~190 CVEs do userland sem correção no Debian
+      # (util-linux, sqlite, ncurses, systemd...), de binários que a aplicação nunca
+      # executa: no code scanning eram alertas abertos para sempre, sem ação possível,
+      # como os 173 que levaram à base Alpine em #39. Uma correção publicada vira alerta
+      # aqui — e, se for CRITICAL/HIGH e o `apt-get upgrade` não a tiver aplicado, o passo
+      # bloqueante abaixo reprova.
       - name: Trivy na imagem (SARIF)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -756,6 +763,7 @@ jobs:
           image-ref: b3datetime:ci
           format: sarif
           output: trivy-image.sarif
+          ignore-unfixed: true
           exit-code: "0"
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
@@ -979,7 +987,7 @@ jobs:
     # agrega cada job de verificação. Antes dependia só de docker-verify, e2e e sonar,
     # e um bandit, CodeQL, gitleaks, Trivy fs ou pip-audit reprovado ainda deixava o
     # `latest` ir para produção. O docker-verify continua listado pelo output
-    # apk-refresh, que garante que a camada amd64 publicada é a escaneada.
+    # os-refresh, que garante que a camada amd64 publicada é a escaneada.
     needs: [ci-ok, docker-verify]
     # Condição explícita, não o success() implícito: este é avaliado sobre a cadeia
     # TRANSITIVA de needs, e o dependency-review (só em PR) aparece como skipped em todo
@@ -1034,7 +1042,7 @@ jobs:
       - name: Configurar Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      # Mesma APK_REFRESH do docker-verify: o amd64 reaproveita a camada escaneada
+      # Mesma OS_REFRESH do docker-verify: o amd64 reaproveita a camada escaneada
       # (escopo verify) e o arm64 reaproveita as próprias camadas (escopo publish).
       - name: Construir e enviar imagem multi-arch
         id: build
@@ -1046,7 +1054,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
-            APK_REFRESH=${{ needs.docker-verify.outputs.apk-refresh }}
+            OS_REFRESH=${{ needs.docker-verify.outputs.os-refresh }}
             BUILD_SHA=${{ github.sha }}
           cache-from: |
             type=gha,scope=verify

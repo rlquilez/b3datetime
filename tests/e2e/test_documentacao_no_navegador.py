@@ -28,7 +28,7 @@ from tests.e2e.contrato import Contrato
 if TYPE_CHECKING:
     from playwright.sync_api import Browser, ConsoleMessage, Page, Route
 
-# Sem wheel para musl: no `docker run python:3.14-alpine` documentado, o módulo é pulado.
+# Fora do requirements-dev.txt: no `docker run python:3.15-slim` documentado, o módulo é pulado.
 # No CI ele está instalado (requirements-browser.txt) e o job de E2E reprova qualquer pulo.
 sync_api = pytest.importorskip("playwright.sync_api")
 

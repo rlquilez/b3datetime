@@ -18,7 +18,7 @@
     <a href="https://github.com/rlquilez/b3datetime/actions/workflows/ci.yml"><img src="https://github.com/rlquilez/b3datetime/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
     <a href="https://github.com/rlquilez/b3datetime/releases"><img src="https://img.shields.io/github/v/release/rlquilez/b3datetime?sort=semver&label=vers%C3%A3o" alt="Versão"></a>
     <a href="LICENSE"><img src="https://img.shields.io/github/license/rlquilez/b3datetime" alt="Licença MIT"></a>
-    <img src="https://img.shields.io/badge/python-3.14-3776AB?logo=python&logoColor=white" alt="Python 3.14">
+    <img src="https://img.shields.io/badge/python-3.15-3776AB?logo=python&logoColor=white" alt="Python 3.15">
     <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
     <img src="https://img.shields.io/badge/docker-amd64%20%7C%20arm64-2496ED?logo=docker&logoColor=white" alt="Docker multi-arch">
     <a href="https://www.conventionalcommits.org/pt-br/"><img src="https://img.shields.io/badge/Conventional%20Commits-1.0.0-FE5196?logo=conventionalcommits&logoColor=white" alt="Conventional Commits"></a>
@@ -173,7 +173,7 @@ flowchart TB
 - **Exchange Calendars**: calendário oficial BVMF, com janela de cobertura móvel e consultável
 - **Proxy-aware**: funciona atrás de um prefixo de gateway nos dois modos do Kong (`strip_path` `true` e `false`)
 - **Docker multi-arch** (linux/amd64, linux/arm64), usuário sem privilégios, sem `pip` na imagem
-- **CI/CD** com testes por bloco em Python 3.14, análise estática, varreduras de segurança, smoke test, E2E, DAST e carga na imagem real, diagramas verificados como o GitHub os desenha e quality gate bloqueante do SonarQube
+- **CI/CD** com testes por bloco em Python 3.15, análise estática, varreduras de segurança, smoke test, E2E, DAST e carga na imagem real, diagramas verificados como o GitHub os desenha e quality gate bloqueante do SonarQube
 
 ### Mapa de módulos
 
@@ -1012,7 +1012,8 @@ docker run -d \
 ```
 
 - A imagem é **multi-arch** (linux/amd64 e linux/arm64), roda como usuário sem privilégios (`app`, uid 1001) e não contém `pip`, `setuptools` nem `wheel`.
-- A base é a **`python:3.14-alpine` oficial, fixada por digest**: o Dependabot propõe o digest novo toda semana e o PR passa pelo CI antes de ser adotado. O build ainda aplica `apk upgrade` com o cache dessa camada invalidado a cada execução do CI, para que correções publicadas depois do digest entrem na imagem. A troca da `python:3.14-slim` eliminou o userland Debian e, com ele, os 173 alertas do Trivy que ocupavam o code scanning ([#39](https://github.com/rlquilez/b3datetime/issues/39)).
+- A base é a **`python:3.15-slim` oficial (Debian 13), fixada por digest**: o Dependabot propõe o digest novo toda semana e o PR passa pelo CI antes de ser adotado. O build ainda aplica `apt-get upgrade` com o cache dessa camada invalidado a cada execução do CI, para que correções publicadas depois do digest entrem na imagem ([#113](https://github.com/rlquilez/b3datetime/issues/113)).
+- O userland Debian traz CVEs que o Debian ainda não corrigiu (190 na medição de #113, nenhum na camada Python), em binários que a aplicação nunca executa. O Trivy **bloqueante** reprova o build em qualquer CRITICAL/HIGH **com correção publicada**. O relatório enviado ao code scanning mostra só o que tem correção, para não repetir os alertas permanentes que, entre [#39](https://github.com/rlquilez/b3datetime/issues/39) e a v2.2.0, levaram a imagem para Alpine.
 - O `HEALTHCHECK` consulta `/v1/health` a cada 30 s; como `unhealthy` responde `503`, o Docker marca o container como `unhealthy` de verdade.
 - Tags publicadas pelo CI: `latest` (a `main`) e `sha-<7 caracteres>` por commit. Quando a versão muda, o job `release` adiciona `X`, `X.Y` e `X.Y.Z` ao mesmo manifest, pelo digest que acabou de ser publicado, sem rebuild.
 
@@ -1036,14 +1037,14 @@ services:
 
 ### Pré-requisitos
 
-- **Python 3.14** — a versão da imagem de produção e a única em que a suíte é executada
+- **Python 3.15** — a versão da imagem de produção e a única em que a suíte é executada
 - Redis (opcional — a suíte de testes usa `fakeredis`)
 
 ```bash
 git clone https://github.com/rlquilez/b3datetime.git
 cd b3datetime
 
-python3.14 -m venv .venv
+python3.15 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 
 pip install -r requirements-dev.txt
@@ -1055,10 +1056,10 @@ uvicorn --app-dir src --factory b3datetime.main:create_app --reload --port 8000
 
 Documentação local: http://localhost:8000/docs · http://localhost:8000/redoc · http://localhost:8000/openapi.json
 
-Sem um Python 3.14 instalado, tudo roda em Docker, sobre a mesma base da imagem de produção (Python 3.14 em Alpine):
+Sem um Python 3.15 instalado, tudo roda em Docker, sobre a mesma base da imagem de produção (`python:3.15-slim`):
 
 ```bash
-docker run --rm -v "$PWD":/app -w /app python:3.14-alpine sh -c \
+docker run --rm -v "$PWD":/app -w /app python:3.15-slim sh -c \
   'pip install -q -r requirements-dev.txt && ruff check . && ruff format --check . && mypy && python -m pytest'
 ```
 
@@ -1141,7 +1142,7 @@ Os ambientes são quatro, em containers que sobem juntos e são removidos no fim
   - `/v1/hours` reflete o Redis ao vivo.
 - **Documentação:** `/docs`, `/redoc` e `/openapi.json` respondem, e todo asset que o navegador buscaria também, sem nenhuma dependência de CDN.
 
-A suíte usa o Docker local e fala com os containers por portas publicadas em `127.0.0.1`, então precisa de um Python 3.14 no host:
+A suíte usa o Docker local e fala com os containers por portas publicadas em `127.0.0.1`, então precisa de um Python 3.15 no host:
 
 ```bash
 docker build -t b3datetime:e2e .
@@ -1260,7 +1261,7 @@ flowchart TB
 | Código morto | vulture, deptry, pytest-deadfixtures | funções/atributos sem uso, dependências sem uso ou não declaradas, fixtures órfãs |
 | Lint de infraestrutura | actionlint, hadolint, shellcheck | workflows (inclusive o shell de cada `run:`), Dockerfiles e scripts |
 | Tipagem | mypy **strict** + plugin do pydantic | em `src/`, `scripts/` e `tests/` |
-| Testes por bloco | pytest em Python 3.14 (o runtime da imagem): unitários, componente e integração (com Redis real), um job cada | ver [`tests/README.md`](tests/README.md) |
+| Testes por bloco | pytest em Python 3.15 (o runtime da imagem): unitários, componente e integração (com Redis real), um job cada | ver [`tests/README.md`](tests/README.md) |
 | Cobertura combinada | `coverage combine` dos blocos | gate de 90% sobre a soma; tripwires: caminhos relativos no `coverage.xml` (senão o Sonar reporta 0%), nenhum teste pulado, nenhum bloco vazio |
 | SAST | bandit, CodeQL (Python e os próprios workflows), zizmor | zizmor audita os workflows: injeção de template, permissões, credencial persistida, action sem pin por SHA, cache envenenável, ações com vulnerabilidade conhecida |
 | CVEs em dependências | pip-audit, dependency-review | |
@@ -1358,7 +1359,7 @@ flowchart TB
 ## 🛡️ Segurança
 
 - **Sem autenticação nos endpoints de negócio** por desenho: quem valida chaves é o gateway. `API_KEY_REQUIRED` só documenta.
-- Imagem mínima sobre `python:3.14-alpine` fixada por digest, com usuário sem privilégios, sem `pip`/`setuptools`/`wheel`, patches do sistema (`apk upgrade`) aplicados a cada build e varrida pelo Trivy a cada CI.
+- Imagem sobre `python:3.15-slim` fixada por digest, com usuário sem privilégios, sem `pip`/`setuptools`/`wheel`, patches do sistema (`apt-get upgrade`) aplicados a cada build e varrida pelo Trivy a cada CI.
 - Assets da documentação versionados e servidos localmente (sem CDN, sem SRI para gerenciar); o diretório servido contém só os assets, nunca código Python. Como nenhum manifesto os declara, quem os vigia é o **DAST** (OWASP ZAP, regra *Vulnerable JS Library*): foi ele que apontou o DOMPurify vulnerável dentro do Swagger UI 5.17.14 (#69) e, de novo, dentro do 5.33.0, quando o ZAP 2.17.1 atualizou suas assinaturas (#105).
 - **Headers de segurança na borda.** Ficam no Cloudflare (*Transform Rules → Modify Response Header*, ação **Set**), em três regras, uma por forma de resposta:
 

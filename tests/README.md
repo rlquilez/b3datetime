@@ -846,7 +846,7 @@ Registro curto das escolhas, no formato *contexto → decisão → por quê*.
 | Diagramas | mermaid.js **12.1.0** (a versão do bundle do GitHub) no Chromium, com o `initialize` do GitHub; **Agentic Mermaid** para estrutura e fatos | Validar em outra versão aprovou diagramas que o GitHub desenhava diferente. O Agentic Mermaid não reproduz o GitHub (layout próprio), mas lê a semântica de volta e pega estouro de rótulo e de grupo; o render oficial mede o que o leitor vê. O pin do mermaid só sobe quando o bundle do GitHub subir (o Dependabot ignora minor e major dele) |
 | Métricas | **`prometheus_client`** com um `CollectorRegistry` por app; token Bearer via `METRICS_TOKEN`; desligado (`404`) por padrão; fora do OpenAPI | Formato que todo coletor lê, sem agente nem SDK de fornecedor. O registry por app isola as instâncias de teste (o global acumularia entre elas). Sem token, o endpoint não existe, e a API pública não ganha um alvo novo por padrão |
 | Agentic Mermaid | fixado no **0.4.1** | O 0.5.x devolve `INTERNAL_ERROR` ("No certified layout") no mapa de módulos do README, inclusive na versão já aprovada dele, que o render fiel ao GitHub aceita: é o motor de layout do próprio `am`. O Dependabot ignora minor e major dele até uma versão certificar o diagrama (#106) |
-| Navegador nos testes | **Playwright** (Chromium headless), num `requirements-browser.txt` à parte | Única forma de provar que uma página *renderiza*: a CSP age no navegador, não no HTTP. Fica fora do `requirements-dev.txt` porque não tem wheel para musl, o que quebraria o `docker run python:3.14-alpine` documentado |
+| Navegador nos testes | **Playwright** (Chromium headless), num `requirements-browser.txt` à parte | Única forma de provar que uma página *renderiza*: a CSP age no navegador, não no HTTP. Fica fora do `requirements-dev.txt` porque só os jobs que abrem navegador precisam dele, e de um Chromium baixado à parte |
 
 ## Números atuais
 
@@ -867,14 +867,14 @@ Medidos em 2026-12-12, na v2.2.0 (contagens com `pytest --co -q tests/<bloco>`; 
 
 ## Como rodar localmente
 
-O runtime é Python 3.14. Sem um 3.14 no host, use o mesmo base da imagem:
+O runtime é Python 3.15. Sem um 3.15 no host, use a mesma base da imagem:
 
 ```bash
-docker run --rm -v "$PWD":/app -w /app python:3.14-alpine sh -c \
+docker run --rm -v "$PWD":/app -w /app python:3.15-slim sh -c \
   'pip install -q -r requirements-dev.txt && python -m pytest'
 ```
 
-Com um 3.14 (por exemplo, `uv venv --python 3.14 .venv`):
+Com um 3.15 (por exemplo, `uv venv --python 3.15 .venv`):
 
 ```bash
 python -m pytest                      # unitários + componente + integração, com o gate de 90%

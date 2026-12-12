@@ -74,11 +74,11 @@ updates:
       - dependency-name: "agentic-mermaid"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
-  # A base é python:3.14-alpine fixada por digest: o que chega aqui são os digests
-  # novos da mesma tag (patches do Python e do Alpine), testados pelo CI no PR antes
-  # de serem adotados. Trocar de Python (3.15) é decisão deliberada — mexe na matriz
-  # do CI, em sonar.python.version e na documentação —, por isso minor e major são
-  # ignorados.
+  # A base é python:3.15-slim fixada por digest: o que chega aqui são os digests
+  # novos da mesma tag (patches do Python e do Debian), testados pelo CI no PR antes
+  # de serem adotados. Trocar de Python (3.16) é decisão deliberada — mexe no CI, em
+  # requires-python, no ruff, no mypy, em sonar.python.version e na documentação (#113)
+  # —, por isso minor e major são ignorados.
   # /tests/dast e /tests/load: as imagens do OWASP ZAP (DAST) e do k6 (performance),
   # também fixadas por versão e digest.
   - package-ecosystem: "docker"
@@ -86,8 +86,8 @@ updates:
     schedule:
       interval: "weekly"
     labels: ["dependencies"]
-    # Também 7 dias para o digest da base: as correções de segurança do Alpine já entram
-    # a cada build pelo `apk upgrade` (APK_REFRESH), então o atraso custa pouco.
+    # Também 7 dias para o digest da base: as correções de segurança do Debian já entram
+    # a cada build pelo `apt-get upgrade` (OS_REFRESH), então o atraso custa pouco.
     cooldown:
       default-days: 7
     commit-message:

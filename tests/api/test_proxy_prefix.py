@@ -59,7 +59,7 @@ PAGE_REFS = {
 }
 CONTENT_TYPES = {
     ".css": {"text/css"},
-    # O mimetypes do Python >= 3.12 (o projeto só roda 3.14) usa text/javascript.
+    # O mimetypes do Python >= 3.12 (o projeto só roda 3.15) usa text/javascript.
     ".js": {"text/javascript"},
     ".png": {"image/png"},
     ".json": {"application/json"},
