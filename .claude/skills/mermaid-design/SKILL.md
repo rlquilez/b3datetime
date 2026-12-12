@@ -5,8 +5,7 @@ description: Design system "Neo Editorial / Soft Minimal" dos diagramas Mermaid 
 
 # Diagramas Mermaid do b3datetime
 
-Todo bloco ```` ```mermaid ```` de todo `.md` rastreado (hoje 13, em `README.md` e
-`tests/README.md`) e os modelos em `modelos/` seguem esta skill. O job de CI
+Todo bloco ```` ```mermaid ```` de todo `.md` rastreado (hoje 15, em `README.md`, `tests/README.md` e `docs/METRICAS.md`) e os modelos em `modelos/` seguem esta skill. O job de CI
 **`Documentação · diagramas`** (`tests/docs`) a impõe: um diagrama fora do padrão reprova o
 pipeline e nada é publicado.
 
@@ -256,6 +255,7 @@ Depois vem o que o Agentic não cobre: o render fiel ao GitHub.
 | Nota (`note right of`) no stateDiagram em TB | A nota caiu longe do estado, com uma linha pontilhada longa; o código HTTP agora fica dentro do estado (`state "healthy<br>HTTP 200" as healthy`) |
 | `autonumber` | O círculo do número com 3,04:1 |
 | Confiar no `am verify` com markdown string | Diagrama "opaco": `ok: true` sem nenhum nó modelado |
+| Subir o `agentic-mermaid` para 0.5.x | `INTERNAL_ERROR` ("No certified layout after 4 bounded attempts") no mapa de módulos do README, inclusive na versão já aprovada dele. O problema é o motor de layout do próprio `am`, não o diagrama, e por isso o pin fica no 0.4.1 com o Dependabot ignorando minor e major (#106) |
 
 ## 11. Referências
 

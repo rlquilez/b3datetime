@@ -9,12 +9,25 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ### Adicionado
 
+- **Endpoint `GET /metrics`** com as métricas da aplicação no formato do Prometheus (texto clássico ou OpenMetrics, conforme o `Accept`), para qualquer coletor compatível. Expõe as requisições HTTP por método, **template** de rota e status, além de um histograma de latência; o estado do Redis, do cache local e do calendário; a versão e o commit em execução; e as métricas padrão do processo e do Python. **Vem desligado** (`404`) e só é ligado pela variável `METRICS_TOKEN` do container, que precisa ter pelo menos 32 caracteres. Ligado, exige `Authorization: Bearer <token>` e responde `401` sem ele. Fica fora do OpenAPI, porque é endpoint de operação e não faz parte do contrato. (#107)
+- Documentação completa das métricas em [`docs/METRICAS.md`](docs/METRICAS.md): configuração do token, respostas, exemplos de coleta para Prometheus, Grafana Alloy, OpenTelemetry Collector e VictoriaMetrics (validados contra a imagem), catálogo de cada série, consultas PromQL, alertas sugeridos e recomendações de segurança. (#108)
 - Bloco de CI **Documentação · diagramas** (`tests/docs`), bloqueante e no `ci-ok`. Todo diagrama Mermaid dos `.md` é renderizado como o GitHub renderiza: mermaid.js 12.1 (a versão do bundle do GitHub), o `initialize` do GitHub, fundo claro e fundo escuro. Reprova texto abaixo de 4,5:1 contra a superfície realmente pintada, linha abaixo de 3:1, texto encolhido abaixo de 14 px na coluna real do GitHub (838 px no README da página inicial, 1012 px nos demais) e rótulo cortado. Também verifica o design system no código-fonte e roda o `am verify` do Agentic Mermaid. As capturas dos dois modos são publicadas como artefato. (#80)
 - Skill `mermaid-design` (`.claude/skills/mermaid-design/`): o design system "Neo Editorial / Soft Minimal" dos diagramas. Traz o config canônico por tipo, a paleta por papel com o contraste validado, as regras de layout que cabem na página, a fidelidade à arquitetura real, o fluxo de verificação e quatro modelos prontos (arquitetura, pipeline, sequência e estados), verificados pelo mesmo gate. (#79)
 
 ### Alterado
 
 - Os 13 diagramas do `README.md` e do `tests/README.md` foram redesenhados com paleta única por papel, títulos em negrito e subtítulos curtos, sem `<i>` nem emoji. Todos ficam legíveis nos modos claro e escuro e cabem na coluna do GitHub: o texto efetivo vai de 14,4 a 16 px, contra 6,6 a 11 px antes em oito deles. O mapa de módulos passa a mostrar `documentacao.py` e as camadas reais (`services → config`). A pirâmide de testes ganhou forma de pirâmide. (#81, #82)
+- Dependências atualizadas: FastAPI 0.165.2, Starlette 1.10.0, uvicorn 0.55.0, redis-py 8.2.0, exchange-calendars 4.13.4, pandas 3.1.2, pydantic 2.14.4 e pydantic-settings 2.16.4, além da imagem base `python:3.14-alpine` no digest mais recente. O `opentelemetry-api`, que o FastAPI traz sem limite superior de versão, passa a ser fixado (1.46.1): uma release que remova o módulo privado `opentelemetry._logs`, que o FastAPI importa, derrubaria a API já no arranque. Nada muda no contrato. (#104)
+- O prefixo do proxy (`ROOT_PATH`) passa a ser aplicado pelo próprio middleware de prefixo, e não mais pelo parâmetro `root_path` do FastAPI, obsoleto desde a 0.146. O comportamento atrás do Kong é o mesmo nos dois modos (`strip_path: true` e `false`). (#104)
+
+### Corrigido
+
+- Os logs da aplicação voltam a aparecer no container. A imagem sobe pelo `uvicorn --factory`, que só configura os loggers dele, e o logging da aplicação só era configurado no `python -m b3datetime`. Por isso o arranque (versão, Redis, calendário) e as reconexões ao Redis não apareciam em produção, e os avisos saíam sem data nem nível. O log da construção do calendário também passa a mostrar o fim real da janela coberta, no lugar de `None`. (#110)
+
+### Segurança
+
+- **Swagger UI (`/docs`) atualizado de 5.33.0 para 5.36.0.** A versão anterior embutia o DOMPurify 3.4.13, afetado por cinco advisories de XSS (entre eles GHSA-p98j-92pf-mc4p e GHSA-mrv2-3pqr-j5jr); a nova traz o DOMPurify 3.4.17. A vulnerabilidade foi apontada pelo DAST (OWASP ZAP) assim que a ferramenta ganhou assinaturas novas. (#105)
+- As ferramentas da verificação de diagramas (`tests/docs`, só no CI) passam a usar o DOMPurify 3.5.1 e o KaTeX 0.19.1, fechando os alertas do Dependabot nessas dependências do `mermaid`. O `agentic-mermaid` fica no 0.4.1: o 0.5.x não consegue montar o layout do mapa de módulos do README, nem da versão já aprovada dele. (#106)
 
 ## [2.1.1] - 2026-10-07
 

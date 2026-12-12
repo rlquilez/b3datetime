@@ -322,10 +322,10 @@ flowchart TB
 | Contrato | Regra |
 |---|---|
 | camadas | `__main__` > `main` > `routers` > `dependencies` > `services` > `config` — só se importa para baixo |
-| routers independentes | `hours`, `dates`, `health` e `root` não se importam entre si |
+| routers independentes | `hours`, `dates`, `health`, `root` e `metrics` não se importam entre si |
 | domínio sem web | `services` e `config` não importam `fastapi`, `starlette` nem `uvicorn` |
-| confinamento | `redis` só em `redis_service`; `exchange_calendars`/`pandas` só em `calendar_service`; `uvicorn` só em `__main__` |
-| folhas | `middleware`, `static`, `openapi_examples` e `config` não importam nada do pacote |
+| confinamento | `redis` só em `redis_service`; `exchange_calendars`/`pandas` só em `calendar_service`; `uvicorn` só em `__main__`; `prometheus_client` só em `metrics` (registry por app, rótulos limitados num lugar só) |
+| folhas | `middleware`, `static`, `openapi_examples`, `metrics` e `config` não importam nada do pacote |
 | sem ciclos | entre módulos irmãos de `b3datetime`, `routers` e `services` |
 
 **Regras que o grafo de imports não alcança** (pytest, `tests/architecture/`):
@@ -372,6 +372,8 @@ Sem I/O. Duas armadilhas moldaram o desenho das fixtures (`tests/conftest.py`):
 
 Inclui a **tabela-verdade completa** do estado do health (64 combinações, `test_health_evaluate.py`), a validação de período chamada direto (`test_validate_range.py`), o oráculo do calendário da B3 (`test_calendario_b3.py`) e os scripts de gate do CI (`test_scripts_*.py`).
 
+**Métricas** (`test_metrics.py`, `test_redis_stats.py`): regras do token, rótulos (template de rota, `<unmatched>`, `OTHER`), o middleware (status, `500` em exceção, requisições em andamento) e os contadores do `RedisService`, com contagens exatas. O formato exposto é **contrato com o coletor externo**: `tests/contract/metricas.txt` é o snapshot de uma exposição de referência (nomes, tipos, ajudas, rótulos e baldes), e o catálogo de `docs/METRICAS.md` precisa listar exatamente as séries `b3datetime_*`. Uma série nova sem documentação reprova. Para regravar o snapshot depois de uma mudança deliberada: `PYTHONPATH=src:. python tests/unit/test_metrics.py`.
+
 ### Componente — `tests/api/`
 
 A aplicação real montada por `build_app` (`tests/conftest.py`), com `fakeredis` e o calendário sintético em `app.state`, chamada por `httpx.ASGITransport` — sem lifespan, sem rede.
@@ -379,6 +381,7 @@ A aplicação real montada por `build_app` (`tests/conftest.py`), com `fakeredis
 - **Três formas de proxy** pela fixture `proxy_mode`: sem proxy, Kong com `strip_path: true` e com `strip_path: false`. Foi a ausência dela que deixou o `/docs` quebrar em produção com a suíte verde.
 - **Contrato OpenAPI derivado das rotas** (`test_openapi.py`): rota nova sem documentação, ou sem linha em `DOCUMENTED_CODES`, reprova.
 - **"Hoje" é o de São Paulo**: entre 00:00 e 03:00 UTC a data UTC já virou e a de SP não (`test_dates.py`).
+- **`/metrics` de ponta a ponta** (`test_metrics.py`): desligado é `404` idêntico a rota inexistente (nem com header aparece); `401` com o desafio Bearer e `no-store`; o formato negociado; cada requisição contada pelo template da rota (os assets como `/static`); o estado do Redis, do cache e do calendário; e as três formas de proxy.
 
 ### Integração — `tests/integration/`
 
@@ -389,7 +392,7 @@ Onde a suíte encontra o mundo real, ainda em processo (a falha aponta a linha e
 | `test_redis_contract.py` | a semântica do Redis da qual as correções dependem (`""` ≠ `None`, `decode_responses`, `MGET` parcial) — a defesa contra drift do `fakeredis` |
 | `test_calendario_bvmf.py` | o `exchange_calendars` real, de 2017 a 2025: nenhum pregão nos fechamentos da B3, contagem anual plausível, Quarta de Cinzas aberta |
 | `test_lifespan.py` | o lifespan real, a app subindo com calendário quebrado e com Redis fora, e o import sem I/O |
-| `test_app_real.py` | a app inteira com Redis real, calendário real e lifespan real |
+| `test_app_real.py` | a app inteira com Redis real, calendário real e lifespan real, inclusive o `/metrics` com os coletores do processo registrados no arranque |
 
 O calendário real é sempre construído com `start`/`end` explícitos: a janela de produção anda todo dia, e um teste preso a ela apodreceria.
 
@@ -411,6 +414,7 @@ Testes por exemplo verificam os casos que alguém lembrou de escrever. Testes po
 | `test_horarios.py` | aceito ⇔ `HH:MM` ASCII; `_as_str` identidade/inverso; bytes inválidos → 502 |
 | `test_calendario.py` | sessões ⊔ não-sessões = intervalo; `is_session` ⇔ `sessions_in_range`; oráculo de `_validate_range`; Páscoa = `dateutil.easter` |
 | `test_middleware.py` | o caminho sempre começa com o prefixo; idempotência; `raw_path` acompanha `path` |
+| `test_token_metricas.py` | o token certo autoriza com `Bearer` em qualquer caixa; outro token, prefixo ou extensão dele nunca; nenhum header levanta |
 | `test_api_schemathesis.py` | **fuzzing da API inteira pelo contrato** (Schemathesis): para cada operação, requisições válidas e inválidas geradas do OpenAPI; nenhum 5xx, status/content-type/schema conformes, entrada inválida → 4xx, método não suportado → 405 com `Allow` |
 | `test_cache_estado.py` | **máquina de estados** (`RuleBasedStateMachine`): idade = tempo real em qualquer fuso; `0.0` ≠ ausente; expirado ⇔ idade > TTL |
 
@@ -441,7 +445,9 @@ O que tornou o resultado confiável:
 - **perfil `mutation` do Hypothesis**, determinístico: o mesmo mutante é julgado sempre do mesmo jeito;
 - **fora da seleção, para o veredito depender só do comportamento:** o E2E (imagem); o fuzzing da API inteira (`api_fuzz`, exercita todas as rotas a cada exemplo); a arquitetura (lê o código-fonte, que no diretório da mutação tem os trampolins do mutmut); os testes com asserção de tempo (marcador `tempo`), que estouram com vários processos em paralelo; e a **integração**, porque os processos paralelos dividem o mesmo Redis (db 15) e o `flushdb` de um apagava os dados do outro. Esses dois últimos produziram "mortes" aleatórias — o mesmo mutante morria no Mac e sobrevivia no CI. O que a integração exercitava em `src/` ganhou teste determinístico (o lifespan com dublês, o início da janela móvel com um `exchange_calendars` falso), e dois runs seguidos dão exatamente o mesmo resultado.
 
-Os 3 sobreviventes são equivalentes, mantidos de propósito: `allow_credentials=False` explícito no CORS (é o default do Starlette; trocar por `None` ou omitir dá no mesmo) e `redirect_slashes=False` trocado por `None` (também falso).
+Os 3 sobreviventes de #66 eram equivalentes, mantidos de propósito: `allow_credentials=False` explícito no CORS (é o default do Starlette; trocar por `None` ou omitir dá no mesmo) e `redirect_slashes=False` trocado por `None` (também falso). Na v2.2.0 sobra só o último.
+
+**O `/metrics` (#107) entrou com 36 sobreviventes, e nenhum ficou.** Os equivalentes desapareceram simplificando o código: o `"surrogatepass"` de um `encode` que nunca vê surrogate, o `detail="Not Found"` que o Starlette já usa, o `auto_describe` que só importa com registro duplicado, o `accept or ""` e os nomes de header, que viraram constantes de módulo. Os demais pediam teste: o `# UNIT` do OpenMetrics, o registry do `ProcessCollector` (que no macOS não emite nada) e contadores que chegam a 2, para matar o `+= 1` → `= 1`. Um deles dependia da máquina: `tzinfo=None` sobrevivia num Mac no fuso de São Paulo, o mesmo das settings, e morreria no runner em UTC. O teste agora usa Tóquio, que não é o fuso de nenhum ambiente.
 
 **Como os 117 sobreviventes foram tratados.** Cada um foi lido. A maioria revelou testes que só conferiam *trechos* de mensagem — `tests/api/test_respostas_exatas.py` passou a conferir o envelope de erro inteiro — e fronteiras sem teste (idade do cache **igual** ao TTL, reconexão **exatamente** no intervalo). Outros mostraram lógica presa em handlers ou código redundante (um fallback de cobertura que o `TradingCalendar` já fazia, um `setdefault` defensivo), que foi removido. Os **equivalentes** — mudanças que não alteram comportamento observável, como `"utf-8"` → `"UTF-8"` — recebem `# pragma: no mutate` **com a justificativa na mesma linha** (o pragma do mutmut só vale em linha de *statement*, por isso algumas expressões foram reescritas numa linha só). `_example`, que monta os exemplos do health **no import**, fica inteira fora (`no mutate block`): o mutmut ativa o mutante depois do import, e quem verifica o que ela produz é o snapshot do contrato.
 
@@ -452,6 +458,8 @@ Contra a **imagem real**, em quatro ambientes (`principal`, `sem_redis`, `sem_ca
 Roda contra **os bits exatos** que passaram no smoke e no Trivy: o `docker-verify` exporta a imagem como artefato e o E2E a carrega. Inclui `test_exemplos_do_readme.py`, que **executa cada exemplo do README** — os `curl` e os programas Python — trocando só a URL pública pela do ambiente: a documentação não pode mentir sobre como usar a API.
 
 Com `E2E_BASE_URL`, a mesma suíte roda contra uma API já no ar, só com o que lê.
+
+O `/metrics` fica fora do contrato e, portanto, fora da cobertura de 100% acima. Quem o cobre é `test_metricas.py`: o ambiente `principal` sobe com um `METRICS_TOKEN` novo a cada execução, e o teste confere o `401`, a coleta com o token (as séries `process_*`, que só existem no Linux da imagem, e o `build_info` igual ao de `GET /`), o OpenMetrics negociado, o `404` nos ambientes sem token e o log do arranque, que anuncia o estado e nunca traz o token. Contra a produção, vale só a garantia negativa: sem o token, nunca `200`.
 
 **A documentação é aberta num navegador real** (`test_documentacao_no_navegador.py`, Playwright e Chromium headless). Duas vezes o `/docs` ficou em branco em produção com a suíte verde:
 
@@ -476,7 +484,7 @@ SAST e SCA leem código e manifestos; o DAST **ataca a aplicação rodando**. É
 - o comportamento HTTP da imagem diante de entrada hostil: injeção, *path traversal*, divulgação de informação, respostas de erro;
 - os headers de segurança das respostas.
 
-**Já pagou o investimento na primeira varredura.** O Swagger UI 5.17.14 servido em `/docs` embutia o **DOMPurify 3.1.4**, com 19 CVEs de XSS conhecidos. O ZAP o apontou pela regra 10003 (*Vulnerable JS Library*, base do retire.js), e os assets foram atualizados para Swagger UI 5.33.0 e ReDoc 2.5.4 (#69).
+**Já pagou o investimento na primeira varredura.** O Swagger UI 5.17.14 servido em `/docs` embutia o **DOMPurify 3.1.4**, com 19 CVEs de XSS conhecidos. O ZAP o apontou pela regra 10003 (*Vulnerable JS Library*, base do retire.js), e os assets foram atualizados para Swagger UI 5.33.0 e ReDoc 2.5.4 (#69). Pagou de novo em #105: o ZAP 2.17.1 trouxe assinaturas novas e reprovou o próprio PR de atualização (#100), por causa do DOMPurify 3.4.13 do Swagger UI 5.33.0. O Swagger UI foi para 5.36.0 (DOMPurify 3.4.17), sem nenhum filtro novo no plano.
 
 ```mermaid
 ---
@@ -661,7 +669,7 @@ flowchart LR
 - O script também reprova qualquer limiar cruzado, de forma independente.
 - `tests/unit/test_scripts_k6_resumo.py` exige que o `ENDPOINTS` do script cubra exatamente as operações do contrato: um endpoint novo sem cenário de carga reprova antes do CI.
 
-O k6 (2.3.0) fica fixado por digest em `tests/load/Dockerfile`, no mesmo padrão do ZAP, com Dependabot em `/tests/load`. Os actions `grafana/setup-k6-action` e `run-k6-action` seriam dois actions a mais para pinar e auditar. O script fica fora do Sonar (`sonar.test.exclusions`): é JavaScript do runtime do k6, com globais como `__ENV`, e quem o valida é o próprio k6 a cada run.
+O k6 (2.4.0) fica fixado por digest em `tests/load/Dockerfile`, no mesmo padrão do ZAP, com Dependabot em `/tests/load`. Os actions `grafana/setup-k6-action` e `run-k6-action` seriam dois actions a mais para pinar e auditar. O script fica fora do Sonar (`sonar.test.exclusions`): é JavaScript do runtime do k6, com globais como `__ENV`, e quem o valida é o próprio k6 a cada run.
 
 ### Produção — pós-deploy
 
@@ -793,6 +801,9 @@ Cada invariante do [`CLAUDE.md`](../CLAUDE.md) nasceu de um bug. Reverter qualqu
 | `scope["path"]` começa com `root_path` | atrás do Kong, todo asset dava 404 e o `/docs` ficava em branco | `api/test_proxy_prefix.py::test_static_atras_do_kong_com_strip_path_true`, `::test_paginas_referenciam_assets_que_respondem` |
 | Sem redirect de barra final | o `Location` expunha o IP interno do upstream | `api/test_proxy_prefix.py::test_barra_final_nao_redireciona_para_host_interno` |
 | O diretório estático só tem assets | montar o pacote servia `__init__.py` | `api/test_static.py::test_static_nao_serve_o_pacote` |
+| Logging configurado no `lifespan`, não só no `python -m b3datetime` | a imagem sobe pelo `uvicorn --factory`; sem isso todo log INFO da aplicação sumia em produção, e os avisos saíam sem formato (#110) | `unit/test_contratos_internos.py::test_lifespan_da_app_popula_o_estado_sem_io`, o smoke da imagem e `e2e/test_metricas.py::test_log_do_arranque_sem_o_token` |
+| `/metrics` desligado sem token válido, e `404` idêntico ao de rota inexistente | um endpoint de operação não pode existir por padrão nem denunciar que existe | `api/test_metrics.py::test_sem_token_valido_o_endpoint_responde_como_rota_inexistente`, `e2e/test_metricas.py::test_sem_metrics_token_o_endpoint_nao_existe` |
+| Rótulo `route` é o template, nunca o caminho cru | um rótulo por caminho deixaria qualquer varredura criar séries sem limite | `unit/test_metrics.py::test_rotulo_de_rota`, `api/test_metrics.py::test_requisicoes_sao_contadas_por_template_de_rota` |
 | Páginas de documentação sem script nem estilo inline | a CSP da borda (`script-src 'self'; style-src 'self'`) deixou o `/docs` em branco e o `/redoc` quebrado em produção (#75) | `api/test_documentacao.py`, `e2e/test_documentacao_no_navegador.py` |
 | Docs nunca afirmam `apikey` obrigatório | a documentação exigia uma chave que a produção não pede | `api/test_openapi.py::test_sem_autenticacao_por_padrao`, `::test_esquema_apikey_quando_exigido` |
 | A janela do calendário é móvel | a constante 2006 discordava da janela real e devolvia dado financeiro errado com 200 | `unit/test_validate_range.py`, os testes de domínio do E2E (nenhum ano fixo) |
@@ -811,6 +822,8 @@ Um endpoint novo não passa no pipeline sem tudo isto, e cada item tem um teste 
 | Parâmetros com `openapi_examples` que respondem 2xx | o tripwire do DAST: operação alcançada só com 4xx reprova |
 | Lógica fora do corpo decorado com `@router.get` | a mutação: o mutmut não muta funções decoradas, e a lógica ficaria sem teste de mutação |
 | Exemplo no README, se for público | `e2e/test_exemplos_do_readme.py` executa os exemplos que existirem |
+
+Endpoint **de operação**, fora do contrato (`include_in_schema=False`, como o `/metrics`): as linhas de contrato, E2E 100%, k6 e DAST não se aplicam, porque não há operação no OpenAPI. Os testes dele são próprios, nos blocos unitário, de componente, de integração e E2E, e no smoke da imagem.
 
 ## Decisões
 
@@ -831,18 +844,21 @@ Registro curto das escolhas, no formato *contexto → decisão → por quê*.
 | Imagem testada | um artefato só (`docker save`) para smoke, Trivy, E2E, DAST e k6 | Todos exercitam exatamente os mesmos bits. Reconstruir do cache dava os mesmos passos, mas não necessariamente os mesmos bits |
 | Gate | `ci-ok` único, que em push só aceita pulo do `dependency-review` | Um bloco pulado não pode liberar a publicação |
 | Diagramas | mermaid.js **12.1.0** (a versão do bundle do GitHub) no Chromium, com o `initialize` do GitHub; **Agentic Mermaid** para estrutura e fatos | Validar em outra versão aprovou diagramas que o GitHub desenhava diferente. O Agentic Mermaid não reproduz o GitHub (layout próprio), mas lê a semântica de volta e pega estouro de rótulo e de grupo; o render oficial mede o que o leitor vê. O pin do mermaid só sobe quando o bundle do GitHub subir (o Dependabot ignora minor e major dele) |
+| Métricas | **`prometheus_client`** com um `CollectorRegistry` por app; token Bearer via `METRICS_TOKEN`; desligado (`404`) por padrão; fora do OpenAPI | Formato que todo coletor lê, sem agente nem SDK de fornecedor. O registry por app isola as instâncias de teste (o global acumularia entre elas). Sem token, o endpoint não existe, e a API pública não ganha um alvo novo por padrão |
+| Agentic Mermaid | fixado no **0.4.1** | O 0.5.x devolve `INTERNAL_ERROR` ("No certified layout") no mapa de módulos do README, inclusive na versão já aprovada dele, que o render fiel ao GitHub aceita: é o motor de layout do próprio `am`. O Dependabot ignora minor e major dele até uma versão certificar o diagrama (#106) |
 | Navegador nos testes | **Playwright** (Chromium headless), num `requirements-browser.txt` à parte | Única forma de provar que uma página *renderiza*: a CSP age no navegador, não no HTTP. Fica fora do `requirements-dev.txt` porque não tem wheel para musl, o que quebraria o `docker run python:3.14-alpine` documentado |
 
 ## Números atuais
 
-Medidos em 2026-10-07, no run [37699640613](https://github.com/rlquilez/b3datetime/actions/runs/37699640613).
+Medidos em 2026-12-12, na v2.2.0 (contagens com `pytest --co -q tests/<bloco>`; mutação, E2E e diagramas executados localmente com as mesmas versões do CI).
 
 | Métrica | Valor |
 |---|---|
-| Testes em processo | **584**: unitários 310 · componente 176 · integração 35 · property-based 20 (500 exemplos cada no CI) · arquitetura 43 |
-| Testes E2E | 65 contra a imagem, 4 deles no navegador; 48 contra a produção (17 exigem containers) |
+| Testes em processo | **726**: unitários 421 · componente 196 · integração 36 · property-based 25 (500 exemplos cada no CI) · arquitetura 48 |
+| Testes E2E | 74 contra a imagem, 4 deles no navegador; 52 contra a produção (22 exigem containers ou o token de métricas) |
+| Diagramas | 188 testes sobre os 15 diagramas dos `.md` e os 4 modelos da skill (estilo, Agentic Mermaid e render fiel ao GitHub nos modos claro e escuro) |
 | Cobertura de linhas e ramos | **100%** (`src/b3datetime`) |
-| Mutação | **99,59%** (730 de 733; os 3 sobreviventes são equivalentes documentados) |
+| Mutação | **99,92%** (1210 de 1211; o sobrevivente é o equivalente documentado `redirect_slashes=None`) |
 | Contrato | 8 operações · 23 pares (operação, código) · 100% com caso E2E |
 | DAST | 8 de 8 operações com 2xx · 0 alertas Low ou acima |
 | Carga | ~97 req/s · p95 de 1 a 9 ms por endpoint · health sob carga ≤ 1,5× o ocioso |

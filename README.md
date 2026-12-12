@@ -37,6 +37,7 @@
 - [Proxy reverso (Kong)](#-proxy-reverso-kong)
 - [Configuração](#️-configuração)
 - [Cache e fallback](#-cache-e-fallback)
+- [Métricas (`/metrics`)](#-métricas-metrics)
 - [Docker](#-docker)
 - [Desenvolvimento local](#-desenvolvimento-local)
 - [Testes](#-testes)
@@ -213,6 +214,8 @@ flowchart TB
     create_app · lifespan · handlers`")
     mw("`**middleware.py**
     RootPathPrefixMiddleware`")
+    met("`**metrics.py**
+    AppMetrics · MetricsMiddleware`")
     docs("`**documentacao.py**
     Swagger UI · ReDoc`")
     static("`**static/**
@@ -227,13 +230,15 @@ flowchart TB
         /v1/trading-days …`")
         health("`**health.py**
         /v1/health`")
+        mtr("`**metrics.py**
+        GET /metrics`")
         ex("`**openapi_examples.py**
         exemplos compartilhados`")
     end
     dep("`**dependencies.py**
     RedisDep · CalendarDep`")
     subgraph services["services"]
-        direction TB
+        direction LR
         redis("`**redis_service.py**
         RedisService · RedisCache`")
         cal("`**calendar_service.py**
@@ -243,9 +248,10 @@ flowchart TB
     Settings · relógio · redact_url`")
 
     entry --> main
-    main --> mw & docs & routers
-    mw ~~~ docs --> static
+    main --> mw & met & docs & routers
+    mw ~~~ met ~~~ docs --> static
     routers --> dep --> services --> cfg
+    routers --> met
     main --> services
     classDef dados fill:#FFFAF4,stroke:#E6CEB1,stroke-width:1.5px,color:#8B623C
     classDef entrada fill:#FFFFFF,stroke:#DCE4EC,stroke-width:1.5px,color:#334155
@@ -257,8 +263,8 @@ flowchart TB
     class main principal
     class mw,docs gateway
     class static,ex externo
-    class root,hours,dates,health,redis,cal servico
-    class cfg dados
+    class root,hours,dates,health,mtr,redis,cal servico
+    class cfg,met dados
     style routers fill:#F8FCFA,stroke:#C8E5DA,stroke-width:1.5px,color:#257361
     style services fill:#F8FCFA,stroke:#C8E5DA,stroke-width:1.5px,color:#257361
 ```
@@ -397,6 +403,8 @@ Base de produção: **`https://api.quilez.cloud/b3datetime`**. Todas as rotas s�
 | [`/v1/health`](https://api.quilez.cloud/b3datetime/v1/health) | Saúde da API e das dependências | `200` `503` |
 | [`/`](https://api.quilez.cloud/b3datetime/) | Metadados, links e forma de autenticação | `200` |
 | [`/docs`](https://api.quilez.cloud/b3datetime/docs) · [`/redoc`](https://api.quilez.cloud/b3datetime/redoc) · [`/openapi.json`](https://api.quilez.cloud/b3datetime/openapi.json) | Documentação interativa e schema OpenAPI | `200` |
+
+Fora do contrato, para operação: **`GET /metrics`**, com as métricas no formato Prometheus. Vem desligado (`404`) e, quando ligado, exige um token Bearer. Ver [Métricas](#-métricas-metrics).
 
 ### `GET /v1/hours`
 
@@ -807,7 +815,9 @@ asyncio.run(main())
 curl https://api.quilez.cloud/b3datetime/v1/hours
 ```
 
-Quando o Kong Gateway passar a exigir o header `apikey` (plugin key-auth), a API é publicada com `API_KEY_REQUIRED=true`: o OpenAPI declara o esquema `ApiKeyAuth`, o Swagger UI exibe **Authorize** e `GET /` informa `authentication.required: true`. **A aplicação não valida chaves** — não há nenhum código de autenticação nela; quem valida é o Kong.
+Quando o Kong Gateway passar a exigir o header `apikey` (plugin key-auth), a API é publicada com `API_KEY_REQUIRED=true`: o OpenAPI declara o esquema `ApiKeyAuth`, o Swagger UI exibe **Authorize** e `GET /` informa `authentication.required: true`. **A aplicação não valida chaves** — não há código de autenticação nos endpoints de negócio; quem valida é o Kong.
+
+A única exceção é operacional: o [`GET /metrics`](#-métricas-metrics), fora do contrato, exige o token Bearer definido em `METRICS_TOKEN`.
 
 ## 📘 Documentação interativa
 
@@ -817,7 +827,7 @@ Quando o Kong Gateway passar a exigir o header `apikey` (plugin key-auth), a API
 | ReDoc | https://api.quilez.cloud/b3datetime/redoc |
 | Schema OpenAPI 3.1 | https://api.quilez.cloud/b3datetime/openapi.json |
 
-- Os assets (Swagger UI 5.33.0, ReDoc 2.5.4, favicon) são **versionados em `src/b3datetime/static/assets/` e servidos pela própria API** — sem CDN, sem dependência de rede externa, sem risco de supply chain.
+- Os assets (Swagger UI 5.36.0, ReDoc 2.5.4, favicon) são **versionados em `src/b3datetime/static/assets/` e servidos pela própria API** — sem CDN, sem dependência de rede externa, sem risco de supply chain.
 - **Compatíveis com CSP estrita.** As páginas não têm script nem estilo inline: a inicialização do Swagger UI fica em `static/assets/swagger-init.js`. O `/docs` funciona com `script-src 'self'; style-src 'self'`. O `/redoc` precisa de `style-src 'unsafe-inline'`, porque o ReDoc injeta estilos em tempo de execução, e roda **sem busca**, porque ela criava um worker a partir de `blob:`. Um teste em navegador real (Chromium) renderiza as duas páginas sob essa CSP a cada push, e contra a produção depois de cada deploy.
 - As páginas referenciam `./static/…` e `./openapi.json` por caminhos **relativos**: o browser os resolve contra a URL pública, o que funciona atrás de qualquer prefixo de gateway.
 - `openapi.json` traz `servers: [{"url": "/b3datetime"}]` quando `ROOT_PATH` está definido — é isso que faz o "Try it out" do Swagger chamar `/b3datetime/v1/...`.
@@ -941,6 +951,7 @@ Todas as variáveis são lidas do ambiente (ou de um `.env` local) pelo `pydanti
 | `MAX_RANGE_DAYS` | Intervalo máximo em `/v1/trading-days` | `3660` |
 | `ROOT_PATH` | Prefixo do proxy reverso (ex.: `/b3datetime`) | vazio |
 | `API_KEY_REQUIRED` | Só documentação: declara o esquema `apikey` no OpenAPI e em `GET /` | `false` |
+| `METRICS_TOKEN` | Liga `GET /metrics` e é o token Bearer que ele exige (≥ 32 caracteres; ver [Métricas](#-métricas-metrics)) | vazio (desligado) |
 | `API_TITLE` | Título exibido na documentação | `B3 DateTime API` |
 | `API_DESCRIPTION` | Descrição (Markdown) exibida na documentação | texto padrão |
 | `API_VERSION` | Versão anunciada — **não altere**: é sincronizada pela release | `2.1.1` |
@@ -956,6 +967,36 @@ O arquivo [`.env.example`](.env.example) lista todas as variáveis com os valore
 3. **Erro 503**: Redis indisponível e cache ausente ou expirado
 
 O cliente Redis **nunca é descartado**: se o Redis estiver fora no start do processo e voltar depois, a API se recupera sozinha, sem restart. As tentativas de reconexão são espaçadas por `REDIS_RECONNECT_INTERVAL_SECONDS`, e é o polling de `/v1/health` pelo orquestrador que costuma disparar a recuperação.
+
+## 📈 Métricas (`/metrics`)
+
+A API expõe as próprias métricas em **`GET /metrics`**, no formato do Prometheus (texto clássico ou OpenMetrics, negociado pelo `Accept`). Qualquer coletor compatível as lê: Prometheus, Grafana Alloy, OpenTelemetry Collector, VictoriaMetrics etc. **A referência completa está em [`docs/METRICAS.md`](docs/METRICAS.md)**: configuração, autenticação, exemplos de coletor, catálogo de cada série, PromQL e alertas.
+
+**Configuração.** O endpoint vem **desligado** (`404`, igual a uma rota inexistente). Para ligá-lo, passe um token ao container:
+
+```bash
+openssl rand -hex 32          # gere o token e guarde-o no cofre de segredos
+docker run -d -p 8000:8000 -e REDIS_URL_ENV=redis://redis-host:6379 \
+  -e METRICS_TOKEN="<o token gerado>" b3datetime:latest
+
+curl -s -H "Authorization: Bearer <o token gerado>" http://localhost:8000/metrics
+```
+
+| Requisição | Resposta |
+|---|---|
+| `METRICS_TOKEN` ausente, vazio ou inválido (< 32 caracteres ou fora do alfabeto da RFC 6750) | `404`. A API sobe normalmente e o log do arranque diz o motivo, nunca o valor |
+| Sem `Authorization: Bearer <token>`, ou com o token errado | `401` com `WWW-Authenticate: Bearer realm="metrics"` |
+| Com o token certo | `200` com a exposição e `Cache-Control: no-store` |
+
+**O que é exposto:**
+
+- **HTTP:** `b3datetime_http_requests_total` e o histograma `b3datetime_http_request_duration_seconds`, por método, **template** de rota (nunca o caminho cru; caminho desconhecido vira `<unmatched>`) e status. Mais `b3datetime_http_requests_in_progress`.
+- **Redis e cache:** `b3datetime_redis_up`, tentativas de conexão, erros de leitura, fallbacks do cache local (`served`, `expired` ou `missing`) e a idade do cache comparada ao TTL.
+- **Calendário:** `b3datetime_calendar_up`, sessões carregadas e as pontas da janela coberta.
+- **Build:** `b3datetime_build_info{version, build}`, o mesmo `build` de `GET /`.
+- **Processo e runtime:** as séries padrão `process_*` (CPU, memória, descritores, arranque) e `python_*` (versão, GC).
+
+**Em produção**, prefira coletar direto no container (`http://<container>:8000/metrics`), pela rede interna, e bloquear `/b3datetime/metrics` na borda. Pelo gateway, o endpoint também responde, nas duas formas do Kong, e o token passa a ser a única barreira. `/metrics` fica fora do OpenAPI e do Swagger: é endpoint de operação, não parte do contrato.
 
 ## 🐳 Docker
 
@@ -1215,7 +1256,7 @@ flowchart TB
 |-------|-----------|------------|
 | Lint e formatação | ruff | famílias do pyflakes/pycodestyle ao pylint, mccabe (complexidade ≤ 10), FastAPI, código comentado e `banned-api`: todo "agora" passa por `get_current_datetime()` |
 | Arquitetura | import-linter + `tests/architecture` | camadas, routers independentes, domínio sem framework web, dependências confinadas, sem ciclos; import sem I/O provado por audit hook; convenções do projeto sobre a AST |
-| Mutação | mutmut | score ≥ 99% (hoje 99,59%: 730 de 733 mutantes mortos; os 3 restantes são equivalentes documentados); bloqueante |
+| Mutação | mutmut | score ≥ 99% (hoje 99,92%: 1210 de 1211 mutantes mortos; o restante é um equivalente documentado); bloqueante |
 | Código morto | vulture, deptry, pytest-deadfixtures | funções/atributos sem uso, dependências sem uso ou não declaradas, fixtures órfãs |
 | Lint de infraestrutura | actionlint, hadolint, shellcheck | workflows (inclusive o shell de cada `run:`), Dockerfiles e scripts |
 | Tipagem | mypy **strict** + plugin do pydantic | em `src/`, `scripts/` e `tests/` |
@@ -1316,9 +1357,9 @@ flowchart TB
 
 ## 🛡️ Segurança
 
-- **Sem autenticação na aplicação** por desenho: quem valida chaves é o gateway. `API_KEY_REQUIRED` só documenta.
+- **Sem autenticação nos endpoints de negócio** por desenho: quem valida chaves é o gateway. `API_KEY_REQUIRED` só documenta.
 - Imagem mínima sobre `python:3.14-alpine` fixada por digest, com usuário sem privilégios, sem `pip`/`setuptools`/`wheel`, patches do sistema (`apk upgrade`) aplicados a cada build e varrida pelo Trivy a cada CI.
-- Assets da documentação versionados e servidos localmente (sem CDN, sem SRI para gerenciar); o diretório servido contém só os assets, nunca código Python. Como nenhum manifesto os declara, quem os vigia é o **DAST** (OWASP ZAP, regra *Vulnerable JS Library*): foi ele que apontou o DOMPurify vulnerável dentro do Swagger UI 5.17.14.
+- Assets da documentação versionados e servidos localmente (sem CDN, sem SRI para gerenciar); o diretório servido contém só os assets, nunca código Python. Como nenhum manifesto os declara, quem os vigia é o **DAST** (OWASP ZAP, regra *Vulnerable JS Library*): foi ele que apontou o DOMPurify vulnerável dentro do Swagger UI 5.17.14 (#69) e, de novo, dentro do 5.33.0, quando o ZAP 2.17.1 atualizou suas assinaturas (#105).
 - **Headers de segurança na borda.** Ficam no Cloudflare (*Transform Rules → Modify Response Header*, ação **Set**), em três regras, uma por forma de resposta:
 
   | Regra | Caminhos | `Content-Security-Policy` |
@@ -1329,6 +1370,7 @@ flowchart TB
 
   Nas três também vão `Strict-Transport-Security: max-age=15552000; includeSubDomains; preload`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` e `X-Content-Type-Options: nosniff`. Nenhuma página executa script inline. O único `'unsafe-inline'` é o de estilos no `/redoc`, porque o ReDoc injeta estilos em tempo de execução. O pós-deploy confere os **valores** a cada deploy (`scripts/cabecalhos_da_borda.py`, obrigatório): uma regra desfeita no Cloudflare reprova o pipeline.
 - **Varredura dinâmica (DAST)** a cada push: o ZAP ataca a imagem verificada antes de qualquer publicação. Os headers de segurança da resposta (CSP, `X-Frame-Options`, HSTS, `Referrer-Policy`) são responsabilidade da borda (Cloudflare), não da aplicação, e o job de pós-deploy confere os **valores** deles na produção a cada deploy.
+- **`GET /metrics` protegido por token** (`METRICS_TOKEN`, ≥ 32 caracteres, comparado em tempo constante) e desligado por padrão. O token só é aceito no header, nunca em query string, e não aparece em log nem no `repr` das settings. Detalhes em [`docs/METRICAS.md`](docs/METRICAS.md#segurança).
 - CORS sem credenciais e só para métodos de leitura; redirecionamentos que expunham o host interno do upstream foram eliminados.
 - A URL do Redis é redigida nos logs (senha nunca aparece); dependências pinadas e auditadas por pip-audit, dependency-review e Dependabot; código analisado por bandit, CodeQL e SonarQube; segredos varridos por gitleaks.
 - Encontrou uma vulnerabilidade? Abra um [report privado](https://github.com/rlquilez/b3datetime/security/advisories/new) no GitHub em vez de uma issue pública.
@@ -1382,6 +1424,7 @@ Rodrigo Quilez ([@rlquilez](https://github.com/rlquilez))
 ## 📚 Documentação adicional
 
 - [CHANGELOG.md](CHANGELOG.md)
+- [Métricas: configuração, catálogo e coleta](docs/METRICAS.md)
 - [Arquitetura dos testes](tests/README.md)
 - [Design system dos diagramas](.claude/skills/mermaid-design/SKILL.md)
 - [Documentação FastAPI](https://fastapi.tiangolo.com/)
