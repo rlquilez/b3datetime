@@ -1,0 +1,73 @@
+# HELP b3datetime_build_info Versão (SemVer) e commit (SHA) em execução.
+# TYPE b3datetime_build_info gauge
+b3datetime_build_info{build="0123abc",version="2.2.0"} 1.0
+# HELP b3datetime_http_requests_total Requisições HTTP atendidas, por método, template de rota e status.
+# TYPE b3datetime_http_requests_total counter
+b3datetime_http_requests_total{method="GET",route="/v1/hours",status="200"} 1.0
+b3datetime_http_requests_total{method="OTHER",route="<unmatched>",status="404"} 1.0
+# HELP b3datetime_http_request_duration_seconds Tempo de atendimento das requisições HTTP, por método e template de rota.
+# TYPE b3datetime_http_request_duration_seconds histogram
+b3datetime_http_request_duration_seconds_bucket{le="0.005",method="GET",route="/v1/hours"} 0.0
+b3datetime_http_request_duration_seconds_bucket{le="0.01",method="GET",route="/v1/hours"} 0.0
+b3datetime_http_request_duration_seconds_bucket{le="0.025",method="GET",route="/v1/hours"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="0.05",method="GET",route="/v1/hours"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="0.1",method="GET",route="/v1/hours"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="0.25",method="GET",route="/v1/hours"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="0.5",method="GET",route="/v1/hours"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="1.0",method="GET",route="/v1/hours"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="2.5",method="GET",route="/v1/hours"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="5.0",method="GET",route="/v1/hours"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="10.0",method="GET",route="/v1/hours"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="+Inf",method="GET",route="/v1/hours"} 1.0
+b3datetime_http_request_duration_seconds_count{method="GET",route="/v1/hours"} 1.0
+b3datetime_http_request_duration_seconds_sum{method="GET",route="/v1/hours"} 0.012
+b3datetime_http_request_duration_seconds_bucket{le="0.005",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="0.01",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="0.025",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="0.05",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="0.1",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="0.25",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="0.5",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="1.0",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="2.5",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="5.0",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="10.0",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_bucket{le="+Inf",method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_count{method="OTHER",route="<unmatched>"} 1.0
+b3datetime_http_request_duration_seconds_sum{method="OTHER",route="<unmatched>"} 0.002
+# HELP b3datetime_http_requests_in_progress Requisições HTTP em atendimento agora (a própria coleta conta).
+# TYPE b3datetime_http_requests_in_progress gauge
+b3datetime_http_requests_in_progress 0.0
+# HELP b3datetime_redis_up 1 se o ping ao Redis respondeu nesta coleta, 0 se não.
+# TYPE b3datetime_redis_up gauge
+b3datetime_redis_up 1.0
+# HELP b3datetime_redis_connection_attempts_total Tentativas de (re)conexão ao Redis desde o arranque, por resultado.
+# TYPE b3datetime_redis_connection_attempts_total counter
+b3datetime_redis_connection_attempts_total{result="failure"} 2.0
+b3datetime_redis_connection_attempts_total{result="success"} 1.0
+# HELP b3datetime_redis_read_errors_total Leituras (MGET) que falharam com erro do Redis ou de rede desde o arranque.
+# TYPE b3datetime_redis_read_errors_total counter
+b3datetime_redis_read_errors_total 3.0
+# HELP b3datetime_cache_fallbacks_total Leituras resolvidas pelo cache local com o Redis fora, por resultado.
+# TYPE b3datetime_cache_fallbacks_total counter
+b3datetime_cache_fallbacks_total{result="expired"} 5.0
+b3datetime_cache_fallbacks_total{result="missing"} 6.0
+b3datetime_cache_fallbacks_total{result="served"} 4.0
+# HELP b3datetime_cache_age_seconds Idade do cache local dos horários; sem série enquanto o campo nunca foi lido.
+# TYPE b3datetime_cache_age_seconds gauge
+b3datetime_cache_age_seconds{field="open"} 120.5
+# HELP b3datetime_cache_ttl_seconds Validade do cache local (CACHE_TTL_SECONDS).
+# TYPE b3datetime_cache_ttl_seconds gauge
+b3datetime_cache_ttl_seconds 3600.0
+# HELP b3datetime_calendar_up 1 se o calendário de negociação foi construído, 0 se não.
+# TYPE b3datetime_calendar_up gauge
+b3datetime_calendar_up 1.0
+# HELP b3datetime_calendar_sessions Sessões de negociação carregadas no calendário.
+# TYPE b3datetime_calendar_sessions gauge
+b3datetime_calendar_sessions 2730.0
+# HELP b3datetime_calendar_coverage_start_timestamp_seconds Início da janela coberta pelo calendário (meia-noite do dia, no fuso das settings).
+# TYPE b3datetime_calendar_coverage_start_timestamp_seconds gauge
+b3datetime_calendar_coverage_start_timestamp_seconds 1.4730444e+09
+# HELP b3datetime_calendar_coverage_end_timestamp_seconds Fim da janela coberta pelo calendário (meia-noite do dia, no fuso das settings).
+# TYPE b3datetime_calendar_coverage_end_timestamp_seconds gauge
+b3datetime_calendar_coverage_end_timestamp_seconds 1.8205548e+09

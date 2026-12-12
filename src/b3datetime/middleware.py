@@ -24,8 +24,8 @@ sobrescrevendo o que o servidor informou. Era o que o parâmetro ``root_path`` d
 ``FastAPI()`` fazia no ``__call__``; o parâmetro está obsoleto desde o FastAPI 0.146 (#104).
 
 Ressalva: ``ROOT_PATH`` não pode ser prefixo de uma rota da própria API (``/v1``,
-``/docs``, ``/redoc``, ``/static``, ``/openapi.json``) — a heurística "já começa com o
-prefixo" ficaria ambígua.
+``/docs``, ``/redoc``, ``/static``, ``/openapi.json``, ``/metrics``) — a heurística "já
+começa com o prefixo" ficaria ambígua.
 """
 
 from __future__ import annotations

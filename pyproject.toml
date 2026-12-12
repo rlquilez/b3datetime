@@ -196,7 +196,7 @@ exclude_dirs = ["tests", ".history", ".venv", "venv"]
 # --------------------------------------------------------------------------- #
 # Camadas, de cima para baixo: entrypoint → composição (main) → routers → dependências →
 # serviços → configuração. Uma camada só importa as de baixo. Os módulos-folha
-# (middleware, static, openapi_examples) não importam nada do pacote.
+# (middleware, static, openapi_examples, metrics) não importam nada do pacote.
 [tool.importlinter]
 root_packages = ["b3datetime"]
 include_external_packages = true
@@ -223,6 +223,7 @@ modules = [
     "b3datetime.routers.dates",
     "b3datetime.routers.health",
     "b3datetime.routers.root",
+    "b3datetime.routers.metrics",
 ]
 
 [[tool.importlinter.contracts]]
@@ -243,6 +244,7 @@ source_modules = [
     "b3datetime.services.calendar_service",
     "b3datetime.config",
     "b3datetime.middleware",
+    "b3datetime.metrics",
 ]
 forbidden_modules = ["redis"]
 # Direto, não transitivo: routers chegam ao redis_service pela injeção de dependência,
@@ -260,6 +262,7 @@ source_modules = [
     "b3datetime.services.redis_service",
     "b3datetime.config",
     "b3datetime.middleware",
+    "b3datetime.metrics",
 ]
 forbidden_modules = ["exchange_calendars", "pandas"]
 allow_indirect_imports = true
@@ -276,8 +279,29 @@ source_modules = [
     "b3datetime.config",
     "b3datetime.middleware",
     "b3datetime.static",
+    "b3datetime.metrics",
 ]
 forbidden_modules = ["uvicorn"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+id = "prometheus-so-nas-metricas"
+name = "Só b3datetime.metrics importa prometheus_client (registry por app, rótulos limitados)"
+type = "forbidden"
+source_modules = [
+    "b3datetime.__main__",
+    "b3datetime.main",
+    "b3datetime.routers",
+    "b3datetime.dependencies",
+    "b3datetime.services",
+    "b3datetime.config",
+    "b3datetime.middleware",
+    "b3datetime.static",
+    "b3datetime.documentacao",
+]
+forbidden_modules = ["prometheus_client"]
+# Direto, não transitivo: main e o router chegam ao cliente por b3datetime.metrics, que é
+# o desenho.
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
@@ -290,6 +314,7 @@ source_modules = [
     "b3datetime.documentacao",
     "b3datetime.routers.openapi_examples",
     "b3datetime.config",
+    "b3datetime.metrics",
 ]
 forbidden_modules = [
     "b3datetime.main",
@@ -297,6 +322,7 @@ forbidden_modules = [
     "b3datetime.routers.dates",
     "b3datetime.routers.health",
     "b3datetime.routers.root",
+    "b3datetime.routers.metrics",
     "b3datetime.dependencies",
     "b3datetime.services",
 ]
@@ -330,7 +356,7 @@ source_paths = ["src/"]
 # Além de tests/ e pyproject.toml (copiados por padrão): o que os testes leem do disco.
 # Faltar um aqui reprova a execução limpa e o job inteiro — .github/ faltou no push de
 # #67; tests/architecture/test_convencoes.py agora confere.
-also_copy = ["scripts/", "README.md", "CHANGELOG.md", ".env.example", ".github/", "Dockerfile"]
+also_copy = ["scripts/", "README.md", "CHANGELOG.md", ".env.example", ".github/", "Dockerfile", "docs/"]
 do_not_mutate = [
     "src/b3datetime/__main__.py",                 # entrypoint de desenvolvimento
     "src/b3datetime/routers/openapi_examples.py", # só dados de documentação
@@ -361,6 +387,7 @@ pytest_add_cli_args_test_selection = [
 # Medido em #65/#66: 99,59% (730 de 733), idêntico em runs repetidos; os 3 sobreviventes são equivalentes documentados
 # (allow_credentials=False explícito no CORS — o default do Starlette — e
 # redirect_slashes=False trocado por None, que também é falso).
+# Em 2026-12-12 (v2.2.0, #107): 99,92% (1210 de 1211); sobra só o redirect_slashes=None.
 mutation_min_score = 99.0
 # Headers de segurança da borda (Cloudflare) conferidos na produção pelo job de
 # pós-deploy (scripts/cabecalhos_da_borda.py). `true` desde 2026-10-07, quando a borda

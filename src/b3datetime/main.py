@@ -23,8 +23,9 @@ from fastapi.staticfiles import StaticFiles
 
 from b3datetime.config import Settings, get_settings
 from b3datetime.documentacao import pagina_redoc, pagina_swagger
+from b3datetime.metrics import AppMetrics, MetricsMiddleware, token_problem
 from b3datetime.middleware import RootPathPrefixMiddleware
-from b3datetime.routers import dates, health, hours, root
+from b3datetime.routers import dates, health, hours, metrics, root
 from b3datetime.routers.openapi_examples import (
     API_KEY_SCHEME,
     BAD_GATEWAY_MESSAGE,
@@ -75,6 +76,23 @@ class B3DateTimeAPI(FastAPI):
         return schema
 
 
+def _log_metrics_status(settings: Settings) -> None:
+    """Diz no arranque se ``/metrics`` está ligado — e, se o token é inválido, por quê.
+
+    Token inválido desliga o endpoint em vez de derrubar o processo: a produção puxa o
+    ``latest`` sozinha, e um ``METRICS_TOKEN`` curto não pode tirar a API do ar.
+    """
+    raw = settings.metrics_token.get_secret_value() if settings.metrics_token else ""
+    if not raw:
+        logger.info("Métricas: /metrics desligado (METRICS_TOKEN não definido)")
+        return
+    problem = token_problem(raw)
+    if problem is not None:
+        logger.error("Métricas: /metrics desligado — METRICS_TOKEN inválido: %s", problem)
+        return
+    logger.info("Métricas: /metrics ligado (exige Authorization: Bearer)")
+
+
 def configure_logging() -> None:
     """Configura o logging raiz. Chamado no arranque (``lifespan``), não no import.
 
@@ -100,6 +118,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     # URL redigida: o formato documentado inclui credenciais, e logá-la crua escrevia a
     # senha em texto puro no stdout e no agregador de logs.
     logger.info("Redis: %s | Cache TTL: %ds", settings.redis_url_safe, settings.cache_ttl_seconds)
+    _log_metrics_status(settings)
+    # Os coletores do processo leem /proc: I/O, portanto aqui e não em create_app().
+    app.state.metrics.register_runtime_collectors()
 
     app.state.redis_service = RedisService(settings)
     await app.state.redis_service.connect()
@@ -182,6 +203,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         license_info={"name": "MIT", "url": "https://opensource.org/licenses/MIT"},
     )
     app.state.settings = settings
+    # Registry próprio desta app, nunca o global do prometheus_client (ver metrics.py).
+    app_metrics = AppMetrics(version=settings.api_version, build=settings.app_build)
+    app.state.metrics = app_metrics
 
     # Corrige o scope antes de qualquer coisa que leia `path` (router, Mount) e grava nele o
     # ROOT_PATH — o que o parâmetro `root_path` do FastAPI fazia até ficar obsoleto (0.146).
@@ -189,6 +213,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # precisa ser a camada mais externa (Sonar python:S8414), e a ordem entre os dois é
     # indiferente — o CORS só olha método e headers.
     app.add_middleware(RootPathPrefixMiddleware, root_path=root_path)
+    # Mede tudo o que passa pelo roteador, inclusive 404 e 500. Fica dentro do CORS, então
+    # um preflight que o CORS responde sozinho não é contado.
+    app.add_middleware(MetricsMiddleware, metrics=app_metrics)
 
     # allow_credentials fica desligado: combinado com allow_origins=["*"], o Starlette
     # passa a refletir o Origin do chamador, o que equivale a confiar em toda origem
@@ -208,6 +235,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(dates.router)
     app.include_router(health.router)
     app.include_router(root.router)
+    app.include_router(metrics.router)
 
     # Páginas próprias, e não as do FastAPI: as dele têm script e estilo inline, que a
     # CSP da borda bloqueia — o /docs ficou em branco em produção (#75).

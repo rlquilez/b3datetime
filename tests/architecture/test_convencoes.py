@@ -24,7 +24,7 @@ from tests.api.test_openapi import _api_routes
 RAIZ = Path(__file__).resolve().parents[2]
 PACOTE = RAIZ / "src" / "b3datetime"
 MODULOS = sorted(p for p in PACOTE.rglob("*.py") if "__pycache__" not in p.parts)
-ROUTERS = ("hours", "dates", "health", "root")
+ROUTERS = ("hours", "dates", "health", "root", "metrics")
 
 
 def _arvore(caminho: Path) -> ast.Module:

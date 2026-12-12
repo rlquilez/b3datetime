@@ -21,6 +21,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -98,6 +99,25 @@ class RedisUnavailableError(RuntimeError):
         super().__init__(message)
 
 
+@dataclass(slots=True)
+class RedisStats:
+    """Contadores de eventos do Redis desde o arranque, lidos por ``GET /metrics``.
+
+    Inteiros simples: o ``prometheus_client`` fica confinado a ``b3datetime.metrics`` e não
+    entra nos serviços. Contam só o que o ``/v1/health`` não mostra, que é o histórico.
+    """
+
+    # Tentativas reais de (re)conexão: as barradas pelo throttle não contam.
+    connections_succeeded: int = 0
+    connections_failed: int = 0
+    # MGET que falhou com erro do Redis ou de rede (o Redis estava "conectado").
+    read_errors: int = 0
+    # Leituras resolvidas pelo cache local com o Redis fora: servida, expirada ou ausente.
+    fallbacks_served: int = 0
+    fallbacks_expired: int = 0
+    fallbacks_missing: int = 0
+
+
 class RedisCache:
     """Cache em memória com timestamp por chave."""
 
@@ -155,6 +175,7 @@ class RedisService:
         self._last_connect_attempt: datetime | None = None
         self._connect_lock = asyncio.Lock()
         self.local_cache = RedisCache(now_fn=self._now)
+        self.stats = RedisStats()
 
     # --- ciclo de vida -----------------------------------------------------
 
@@ -206,6 +227,7 @@ class RedisService:
                 client = self._client_factory()
                 await client.ping()
             except (RedisError, OSError) as exc:
+                self.stats.connections_failed += 1
                 # warning e não exception: com o Redis fora isto se repete a cada
                 # intervalo de reconexão, e o traceback completo seria só ruído.
                 logger.warning(
@@ -213,6 +235,7 @@ class RedisService:
                 )
                 return None
 
+            self.stats.connections_succeeded += 1
             logger.info("Conexão com o Redis estabelecida: %s", self._settings.redis_url_safe)
             self._client = client
             return client
@@ -236,6 +259,7 @@ class RedisService:
             # o Redis está no ar, mas guarda bytes que não são UTF-8.
             raise InvalidUpstreamValueError("valor não é UTF-8") from exc
         except RedisError, OSError:
+            self.stats.read_errors += 1
             logger.exception("Erro ao ler %s no Redis", keys)
             # O cliente é preservado: o pool do redis-py reconecta sozinho na próxima
             # chamada. Anulá-lo era o que travava a API em 503 permanente.
@@ -253,15 +277,18 @@ class RedisService:
         """Valor de cache local, ou exceção explicando por que não há resposta."""
         entry = self.local_cache.get_with_age(key)
         if entry is None:
+            self.stats.fallbacks_missing += 1
             raise RedisUnavailableError("Redis indisponível e nenhum valor em cache local", key=key)
         cached, age = entry
         # Estrito: com a idade exatamente igual ao TTL o cache ainda serve.
         if age > self._settings.cache_ttl_seconds:
+            self.stats.fallbacks_expired += 1
             raise RedisUnavailableError(
                 f"Redis indisponível há mais de {self._settings.cache_ttl_seconds}s",
                 key=key,
                 cache_age=age,
             )
+        self.stats.fallbacks_served += 1
         logger.warning("Usando cache local para a chave '%s' (idade: %ds)", key, int(age))
         return cached
 

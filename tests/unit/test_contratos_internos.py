@@ -448,10 +448,13 @@ async def test_lifespan_da_app_popula_o_estado_sem_io(
     monkeypatch.setattr(RedisService, "connect", sem_conexao)
     monkeypatch.setattr(main_mod, "configure_logging", lambda: configurado.append(True))
     app = create_app(settings)
-    # create_app() não configura o logging...
+    # create_app() não configura o logging nem registra os coletores do processo...
     assert configurado == []
+    assert "python_info" not in {m.name for m in app.state.metrics.registry.collect()}
     async with LifespanManager(app):
         assert app.state.calendar is calendario
         assert isinstance(app.state.redis_service, RedisService)
-        # ...o lifespan, sim: a imagem sobe pelo uvicorn, sem o __main__ (#110).
+        # ...o lifespan, sim: a imagem sobe pelo uvicorn, sem o __main__ (#110), e o
+        # ProcessCollector lê /proc ao ser construído.
         assert configurado == [True]
+        assert "python_info" in {m.name for m in app.state.metrics.registry.collect()}

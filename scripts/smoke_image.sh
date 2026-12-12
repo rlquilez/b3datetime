@@ -6,6 +6,8 @@
 #   2) com Redis real e ROOT_PATH=/b3datetime — como em produção atrás do Kong —, nas
 #      duas formas que o gateway pode entregar o caminho (prefixo removido ou não),
 #      mais barra final, casos negativos e o HEALTHCHECK da própria imagem.
+# GET /metrics: 404 sem METRICS_TOKEN (configuração 1); 401 sem o header e 200 com ele
+# (configuração 2, com um token novo a cada execução), e o token nunca no log.
 #
 # Uso: docker build -t b3datetime:ci . && IMAGE=b3datetime:ci scripts/smoke_image.sh
 set -euo pipefail
@@ -17,6 +19,9 @@ PREFIX="${PREFIX:-/b3datetime}"
 PORT="${PORT:-8000}"
 NET="smoke-net-$$"
 BASE="http://127.0.0.1:${PORT}"
+# Token de /metrics desta execução (64 hex); `expect` manda HDR como header quando definido.
+TOKEN="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+HDR=""
 fail=0
 
 log() { printf '%s\n' "$*" >&2; }
@@ -39,6 +44,7 @@ expect() {
   local -a opts=(-sS --path-as-is)
   # `-X HEAD` faz o curl esperar um corpo que nunca vem; `-I` é o HEAD de verdade.
   if [ "$method" = HEAD ]; then opts+=(-I); else opts+=(-X "$method"); fi
+  if [ -n "$HDR" ]; then opts+=(-H "$HDR"); fi
   if [ -n "$needle" ]; then
     body=$(curl "${opts[@]}" -w '\n%{http_code} %{content_type}' "$BASE$path" || true)
     meta=${body##*$'\n'}
@@ -80,6 +86,11 @@ expect GET /v1/health 503 application/json '"status":"unhealthy"'
 expect GET / 200 application/json '"swagger":"/docs"'
 expect GET /docs 200 text/html './static/swagger-ui.css'
 expect GET /static/swagger-ui.css 200 text/css
+# Sem METRICS_TOKEN (o padrão), /metrics não existe — nem com um header Bearer.
+expect GET /metrics 404
+HDR="Authorization: Bearer $TOKEN"
+expect GET /metrics 404
+HDR=""
 docker rm -f smoke-app >/dev/null
 
 log "== 2) Redis real + ROOT_PATH=$PREFIX =="
@@ -92,7 +103,8 @@ done
 docker exec smoke-redis redis-cli SET b3:trading:hours:open 10:00 >/dev/null
 docker exec smoke-redis redis-cli SET b3:trading:hours:close 17:00 >/dev/null
 docker run -d --name smoke-app --network "$NET" -p "$PORT:8000" \
-  -e REDIS_URL_ENV=redis://smoke-redis:6379 -e ROOT_PATH="$PREFIX" "$IMAGE" >/dev/null
+  -e REDIS_URL_ENV=redis://smoke-redis:6379 -e ROOT_PATH="$PREFIX" -e METRICS_TOKEN="$TOKEN" \
+  "$IMAGE" >/dev/null
 wait_ready
 year=$(date -u +%Y)
 
@@ -128,6 +140,15 @@ expect GET /static/swagger-init.js 200 'text/javascript'
 expect GET /static/documentacao.css 200 text/css
 expect GET /static/favicon.png 200 image/png
 expect HEAD /static/swagger-ui.css 200 text/css
+expect GET /metrics 401 application/json '"Unauthorized"'
+HDR="Authorization: Bearer ${TOKEN}x"
+expect GET /metrics 401 application/json '"Unauthorized"'
+HDR="Authorization: Bearer $TOKEN"
+expect GET /metrics 200 'text/plain; version=0.0.4' 'b3datetime_redis_up 1.0'
+expect GET /metrics 200 'text/plain; version=0.0.4' 'b3datetime_calendar_up 1.0'
+expect GET /metrics 200 'text/plain; version=0.0.4' 'process_resident_memory_bytes'
+expect GET /metrics 200 'text/plain; version=0.0.4' 'route="/v1/hours",status="200"'
+HDR=""
 
 log "-- forma strip_path=false / --root-path (o prefixo vem em path) --"
 expect GET "$PREFIX/" 200 application/json
@@ -136,6 +157,10 @@ expect GET "$PREFIX/redoc" 200 text/html
 expect GET "$PREFIX/openapi.json" 200 application/json
 expect GET "$PREFIX/static/swagger-ui.css" 200 text/css
 expect GET "$PREFIX/v1/hours" 200 application/json
+expect GET "$PREFIX/metrics" 401 application/json
+HDR="Authorization: Bearer $TOKEN"
+expect GET "$PREFIX/metrics" 200 'text/plain; version=0.0.4' 'b3datetime_build_info'
+HDR=""
 
 log "-- barra final: nunca um redirect para o host interno --"
 expect GET /docs/ 404
@@ -149,6 +174,18 @@ expect GET /static/nao-existe.css 404
 expect GET /static/__init__.py 404
 expect GET /static/%2e%2e/config.py 404
 expect GET /static/..%2fconfig.py 404
+
+log "-- o token nunca vai para o log --"
+# Numa variável, não em pipe: com pipefail, o `grep -q` sai no primeiro acerto e o SIGPIPE
+# do `docker logs` faria o pipeline inteiro "falhar".
+app_log=$(docker logs smoke-app 2>&1)
+if [[ "$app_log" == *"$TOKEN"* ]]; then log "FALHA o log do container contém o METRICS_TOKEN"; fail=1; fi
+# O log da aplicação aparece na imagem (#110): o uvicorn sozinho só configura os dele.
+if [[ "$app_log" == *"b3datetime.main - INFO - Métricas: /metrics ligado"* ]]; then
+  log "OK    log da aplicação anuncia /metrics ligado"
+else
+  log "FALHA log sem o anúncio de /metrics (o logging da aplicação foi configurado?)"; fail=1
+fi
 
 log "-- HEALTHCHECK da imagem (intervalo 30 s) --"
 status=""

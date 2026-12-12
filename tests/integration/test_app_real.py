@@ -15,6 +15,8 @@ import httpx
 import pytest
 import redis.asyncio as aioredis
 from asgi_lifespan import LifespanManager
+from prometheus_client.parser import text_string_to_metric_families
+from pydantic import SecretStr
 
 from b3datetime.config import Settings
 from b3datetime.main import create_app
@@ -86,3 +88,28 @@ async def test_bytes_invalidos_no_redis_real_viram_502(cliente_real: httpx.Async
     r = await cliente_real.get("/v1/hours")
     assert r.status_code == 502
     assert r.json()["detail"]["error"] == "Bad Gateway"
+
+
+async def test_metricas_com_tudo_real(real_redis: aioredis.Redis) -> None:
+    """``/metrics`` com o lifespan real: coletores do processo registrados no arranque, e o
+    retrato das dependências vindo do Redis e do calendário de verdade."""
+    token = "integracao-" + "x" * 32
+    settings = Settings(_env_file=None, redis_url=REDIS_TEST_URL, metrics_token=SecretStr(token))
+    await real_redis.set(settings.redis_key_open, "10:00")
+    await real_redis.set(settings.redis_key_close, "17:00")
+    app = create_app(settings)
+    async with (
+        LifespanManager(app, startup_timeout=180),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as c,
+    ):
+        assert (await c.get("/v1/hours")).status_code == 200
+        r = await c.get("/metrics", headers={"Authorization": f"Bearer {token}"})
+
+    assert r.status_code == 200, r.text
+    amostras = {s.name: s.value for f in text_string_to_metric_families(r.text) for s in f.samples}
+    assert amostras["b3datetime_redis_up"] == 1.0
+    assert amostras["b3datetime_calendar_up"] == 1.0
+    assert amostras["b3datetime_calendar_sessions"] > 2000
+    # ProcessCollector (lê /proc, só existe no Linux), PlatformCollector e GCCollector.
+    assert "python_info" in amostras
+    assert "python_gc_collections_total" in amostras

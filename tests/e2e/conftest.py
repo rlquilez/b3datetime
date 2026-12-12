@@ -52,6 +52,8 @@ CHAVE_FECHAMENTO = "b3:trading:hours:close"
 HORARIOS = {"open": "10:00", "close": "17:00"}
 TZ = ZoneInfo("America/Sao_Paulo")
 PRAZO_PRONTO_S = 120
+# Token de GET /metrics do ambiente principal: novo a cada execução, nunca fixo no repo.
+TOKEN_METRICAS = secrets.token_hex(32)
 
 
 def hoje() -> date:
@@ -85,6 +87,8 @@ class Ambiente:
     # Horários semeados, quando conhecidos (em produção, não são).
     horarios: dict[str, str] | None = None
     container: str | None = None
+    # METRICS_TOKEN do ambiente; em produção não é conhecido (e não pode ser).
+    metricas_token: str | None = None
 
 
 @dataclass
@@ -128,8 +132,9 @@ class Orquestrador:
         docker("exec", nome, "redis-cli", "SET", CHAVE_FECHAMENTO, HORARIOS["close"])
         return nome
 
-    def logs(self, nome: str) -> str:
-        r = _docker("logs", "--tail", "80", nome)
+    def logs(self, nome: str, ultimas: str = "80") -> str:
+        """Log do container; ``ultimas="all"`` traz desde o arranque."""
+        r = _docker("logs", "--tail", ultimas, nome)
         return r.stdout + r.stderr
 
     def encerrar(self) -> None:
@@ -175,8 +180,11 @@ def _subir_ambientes(orq: Orquestrador) -> dict[str, Ambiente]:
     # Os quatro apps sobem juntos: cada um constrói o calendário em alguns segundos.
     apps = {
         # Como em produção: Redis real semeado e ROOT_PATH, com o caminho chegando sem o
-        # prefixo (Kong com strip_path: true).
-        "principal": orq.subir_app("principal", REDIS_URL_ENV=redis_url),
+        # prefixo (Kong com strip_path: true), e /metrics ligado. Os demais ficam sem
+        # METRICS_TOKEN: o padrão, com o endpoint desligado.
+        "principal": orq.subir_app(
+            "principal", REDIS_URL_ENV=redis_url, METRICS_TOKEN=TOKEN_METRICAS
+        ),
         # Porta fechada: 503 nos horários e health unhealthy.
         "sem_redis": orq.subir_app(
             "sem-redis", REDIS_URL_ENV="redis://127.0.0.1:1", REDIS_SOCKET_TIMEOUT_SECONDS="1"
@@ -204,6 +212,7 @@ def _subir_ambientes(orq: Orquestrador) -> dict[str, Ambiente]:
             redis=controle if papel == "principal" else None,
             horarios=HORARIOS if papel == "principal" else None,
             container=nome,
+            metricas_token=TOKEN_METRICAS if papel == "principal" else None,
         )
         for papel, nome in apps.items()
     }

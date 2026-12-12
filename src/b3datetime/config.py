@@ -12,7 +12,7 @@ from functools import lru_cache
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # A seção de autenticação não está aqui: ela depende de API_KEY_REQUIRED e é anexada
@@ -138,6 +138,14 @@ class Settings(BaseSettings):
     # `APP_BUILD`). É o que permite verificar, de fora, qual build a produção serve —
     # a versão só muda nas releases. Fora da imagem publicada, "local".
     app_build: str = "local"
+
+    # --- Métricas ---
+    # Token Bearer que GET /metrics exige (formato Prometheus). Ausente ou vazio, o endpoint
+    # fica desligado e responde 404, como uma rota inexistente. Inválido (menos de 32
+    # caracteres ou fora do b64token da RFC 6750), também fica desligado, com um erro no log
+    # do arranque: config ruim não derruba a API. SecretStr: não aparece em repr nem em log.
+    # Ver docs/METRICAS.md.
+    metrics_token: SecretStr | None = None
 
     @property
     def tz(self) -> ZoneInfo:
