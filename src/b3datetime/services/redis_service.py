@@ -16,8 +16,6 @@ Pontos de projeto que existem por causa de defeitos concretos:
   indisponível" quando o Redis estava no ar e faltava apenas um ``SET``.
 """
 
-from __future__ import annotations
-
 import asyncio
 import logging
 from collections.abc import Callable

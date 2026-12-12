@@ -9,8 +9,6 @@ lista vazia — ou, com ``exclude=true``, com todos os dias do período marcados
 dependia de quando o processo havia subido.
 """
 
-from __future__ import annotations
-
 from datetime import date
 from typing import Annotated
 from zoneinfo import ZoneInfo

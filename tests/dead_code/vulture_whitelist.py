@@ -10,8 +10,6 @@ cobre. Um nome novo só entra nesta lista depois de alguém confirmar que ele é
 fora do alcance do vulture; código morto de verdade se apaga.
 """
 
-from __future__ import annotations
-
 from fastapi import Response
 
 from b3datetime import main

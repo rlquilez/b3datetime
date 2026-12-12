@@ -11,8 +11,6 @@ O contrato ASGI que o Starlette passou a exigir: ``scope["path"]`` sempre começ
 * sem prefixo, ou em ``lifespan``, nada muda.
 """
 
-from __future__ import annotations
-
 import asyncio
 from typing import Any
 

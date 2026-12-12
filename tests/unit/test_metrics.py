@@ -8,8 +8,6 @@ Para regravar o snapshot depois de uma mudança deliberada:
     PYTHONPATH=src:. python tests/unit/test_metrics.py
 """
 
-from __future__ import annotations
-
 import logging
 import re
 from collections.abc import Iterator

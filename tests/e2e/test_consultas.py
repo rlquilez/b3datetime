@@ -5,8 +5,6 @@ derivadas de hoje e da janela servida, nunca fixas, porque a janela anda todo di
 teste que fixasse "2026" apodreceria quando 2026 saísse da cobertura.
 """
 
-from __future__ import annotations
-
 import os
 from datetime import date, timedelta
 from typing import Any

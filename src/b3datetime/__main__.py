@@ -5,8 +5,6 @@ com ``--proxy-headers``. Este módulo existe para manter o código de arranque f
 ``src/b3datetime/main.py``, que é medido por coverage.
 """
 
-from __future__ import annotations
-
 import uvicorn
 
 from b3datetime.main import configure_logging

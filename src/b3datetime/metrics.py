@@ -23,8 +23,6 @@ Decisões que existem por motivos concretos:
   registrados no ``lifespan``, não em ``create_app()``, que não faz I/O.
 """
 
-from __future__ import annotations
-
 import re
 import secrets
 from collections.abc import Iterable, Iterator, Mapping

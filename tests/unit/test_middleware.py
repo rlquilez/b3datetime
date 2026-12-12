@@ -1,7 +1,5 @@
 """RootPathPrefixMiddleware: recompõe o prefixo removido pelo proxy no scope ASGI."""
 
-from __future__ import annotations
-
 from typing import Any
 
 import pytest

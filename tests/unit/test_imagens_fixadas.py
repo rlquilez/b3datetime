@@ -8,8 +8,6 @@ ler um arquivo, então este teste exige que ele repita o mesmo valor. Quando o D
 atualizar o compose, este teste aponta o ``ci.yml`` que ficou para trás.
 """
 
-from __future__ import annotations
-
 import re
 from pathlib import Path
 

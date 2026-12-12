@@ -8,8 +8,6 @@ com diagrama entra na verificação sozinho — a cobertura de 100% não depende
 O design system que os testes impõem está em ``.claude/skills/mermaid-design/SKILL.md``.
 """
 
-from __future__ import annotations
-
 import re
 import shutil
 import subprocess

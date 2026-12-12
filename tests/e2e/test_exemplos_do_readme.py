@@ -8,8 +8,6 @@ teste. Contra a imagem (``E2E_IMAGE``) a troca aponta para o container; contra a
 (``E2E_BASE_URL``) a URL é a mesma e os exemplos rodam literalmente.
 """
 
-from __future__ import annotations
-
 import json
 import re
 import shlex

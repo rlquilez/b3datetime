@@ -16,8 +16,6 @@ Uso: ``python scripts/dast_resumo.py zap.json arvore.yaml tests/contract/openapi
 — o título distingue o resumo do plano passivo de produção (``tests/dast/plano-producao.yaml``).
 """
 
-from __future__ import annotations
-
 import json
 import os
 import re

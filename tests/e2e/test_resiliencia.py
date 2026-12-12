@@ -6,8 +6,6 @@ sempre, mesmo depois de o Redis voltar. Os testes de unidade provam isso com
 ``fakeredis``; aqui é com a imagem, a rede do Docker e um Redis de verdade.
 """
 
-from __future__ import annotations
-
 import time
 
 import httpx

@@ -5,8 +5,6 @@ de 100% do contrato de ``test_contrato.py``; estes testes são a cobertura dele.
 produção (``E2E_BASE_URL``) só vale a garantia negativa: sem o token, nunca 200.
 """
 
-from __future__ import annotations
-
 import os
 
 import pytest

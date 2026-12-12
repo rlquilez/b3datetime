@@ -1,7 +1,5 @@
 """Configurações e resolução de variáveis de ambiente."""
 
-from __future__ import annotations
-
 import re
 import tomllib
 from pathlib import Path

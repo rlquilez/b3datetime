@@ -7,8 +7,6 @@ as tags e o esquema de segurança vivem aqui: são a única fonte para o app e p
 testes de contrato.
 """
 
-from __future__ import annotations
-
 from typing import Any
 
 # --- Tags: a ordem aqui é a ordem de exibição no Swagger UI ---------------------------

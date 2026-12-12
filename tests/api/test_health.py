@@ -5,8 +5,6 @@ estados respondiam 200, o HEALTHCHECK do Dockerfile e as probes do Kubernetes n√
 tinham como detectar falha alguma.
 """
 
-from __future__ import annotations
-
 import fakeredis
 import fakeredis.aioredis
 import httpx

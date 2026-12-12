@@ -12,8 +12,6 @@ Ficam em ``assets/``, e não na raiz do pacote: o mount apontava para o diretór
 próprio pacote e servia ``__init__.py`` (este arquivo) como ``text/x-python``.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 
 STATIC_DIR = Path(__file__).resolve().parent / "assets"

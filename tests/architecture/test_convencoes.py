@@ -6,8 +6,6 @@ alguém lembrar. As regras de dependência entre módulos ficam no import-linter
 não alcança.
 """
 
-from __future__ import annotations
-
 import ast
 import importlib
 import re

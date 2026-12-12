@@ -6,8 +6,6 @@ e ``test_cobertura_de_100_por_cento_do_contrato`` exige que os dois conjuntos se
 caso para um código que o contrato não documenta também.
 """
 
-from __future__ import annotations
-
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from dataclasses import dataclass

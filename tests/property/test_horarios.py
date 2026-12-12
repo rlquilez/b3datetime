@@ -7,8 +7,6 @@
   que não são UTF-8 viram ``InvalidUpstreamValueError`` (502), nunca um 500.
 """
 
-from __future__ import annotations
-
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st

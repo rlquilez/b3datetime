@@ -12,8 +12,6 @@ O marcador ``e2e`` fica fora da execução padrão do pytest (``-m "not e2e"`` n
 ``addopts``): a suíte roda com ``pytest -m e2e tests/e2e``.
 """
 
-from __future__ import annotations
-
 import os
 import re
 import secrets

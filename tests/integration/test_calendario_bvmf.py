@@ -6,8 +6,6 @@ calendário sintético enxerga — uma atualização do ``exchange_calendars`` (
 ``pandas``) que mude feriados, a construção da janela ou a leitura de ``.sessions``.
 """
 
-from __future__ import annotations
-
 from datetime import date
 
 import pytest

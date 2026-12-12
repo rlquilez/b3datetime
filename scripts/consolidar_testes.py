@@ -14,8 +14,6 @@ Também escreve no resumo do run uma tabela com a contagem de cada bloco.
 Uso: ``python scripts/consolidar_testes.py coverage.xml junit-*.xml``
 """
 
-from __future__ import annotations
-
 import os
 import sys
 import xml.etree.ElementTree as ET

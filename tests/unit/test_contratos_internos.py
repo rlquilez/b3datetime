@@ -6,8 +6,6 @@ resposta, fronteiras de comparação (``<`` contra ``<=``), defaults que nenhum 
 exercitava e as funções extraídas dos handlers.
 """
 
-from __future__ import annotations
-
 import logging
 from datetime import UTC, date, datetime, timedelta
 from typing import Any

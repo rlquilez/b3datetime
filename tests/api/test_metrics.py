@@ -1,7 +1,5 @@
 """``GET /metrics`` na app inteira, em processo: autenticação, formato e o que é medido."""
 
-from __future__ import annotations
-
 import secrets
 from collections.abc import AsyncIterator
 

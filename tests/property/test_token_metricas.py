@@ -9,8 +9,6 @@ Propriedades sobre tokens gerados no alfabeto do b64token (RFC 6750):
 * um token gerado no alfabeto e com o tamanho mínimo é sempre aceito pela configuração.
 """
 
-from __future__ import annotations
-
 from hypothesis import assume, given
 from hypothesis import strategies as st
 

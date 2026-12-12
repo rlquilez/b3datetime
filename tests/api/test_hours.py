@@ -1,7 +1,5 @@
 """Endpoints de horários."""
 
-from __future__ import annotations
-
 import fakeredis
 import fakeredis.aioredis
 import httpx

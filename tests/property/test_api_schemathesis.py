@@ -11,8 +11,6 @@ não o Redis de quem roda o teste. Marcado ``api_fuzz``: é o único teste que e
 as rotas a cada exemplo, por isso a mutação o deixa de fora (ver ``[tool.mutmut]``).
 """
 
-from __future__ import annotations
-
 from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from typing import Any

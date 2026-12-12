@@ -11,8 +11,6 @@ enquanto ``/v1/hours`` já respondia 503 para o mesmo estado: os dois endpoints
 afirmavam coisas contraditórias.
 """
 
-from __future__ import annotations
-
 from typing import Any
 from zoneinfo import ZoneInfo
 

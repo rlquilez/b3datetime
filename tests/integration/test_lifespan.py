@@ -4,8 +4,6 @@ Estes testes executam o lifespan de verdade — constroem o calendário BVMF rea
 o Redis de ``localhost`` —, por isso vivem na integração e não no bloco de componente.
 """
 
-from __future__ import annotations
-
 import subprocess
 import sys
 import textwrap

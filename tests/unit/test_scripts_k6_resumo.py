@@ -4,8 +4,6 @@ O risco que o tripwire fecha: um limiar de p95 sobre um endpoint que nunca receb
 requisição passa em silêncio — o p95 de nenhuma amostra é zero.
 """
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 from typing import Any

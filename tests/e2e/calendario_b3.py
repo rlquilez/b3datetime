@@ -5,8 +5,6 @@ o ``exchange_calendars`` real). Ficam fora de um ``test_*.py`` para serem import
 arrastar o ``pytestmark`` do E2E — e são testadas por si só em ``tests/unit``.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 # Sessões por ano no calendário BVMF de 2017 a 2026: de 245 a 251.

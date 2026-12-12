@@ -17,8 +17,6 @@ limiar **não** foi cruzado.
 Uso: ``python scripts/k6_resumo.py k6.json tests/load/smoke.js tests/contract/openapi.json``
 """
 
-from __future__ import annotations
-
 import json
 import os
 import re

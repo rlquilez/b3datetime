@@ -4,8 +4,6 @@ Um oráculo errado aprovaria um calendário errado: as regras são testadas aqui
 só, em toda execução — antes viviam dentro do E2E e só rodavam contra a imagem.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 from urllib.parse import urljoin
 

@@ -8,8 +8,6 @@ Agora uma falha do calendário é registrada e degradada, e ``/v1/health`` passa
 responder 503, que é o que mantém a falha visível.
 """
 
-from __future__ import annotations
-
 import asyncio
 import logging
 from collections.abc import AsyncIterator

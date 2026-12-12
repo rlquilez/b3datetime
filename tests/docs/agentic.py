@@ -13,8 +13,6 @@ design system o cegariam, então o diagrama passa por :func:`para_agentic` antes
   ele envolve todas as mensagens — abre depois dos participantes e fecha no último ``end``.
 """
 
-from __future__ import annotations
-
 import json
 import re
 import subprocess

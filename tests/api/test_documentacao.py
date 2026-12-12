@@ -7,8 +7,6 @@ regra estática: nada inline nas duas páginas. Que elas de fato **renderizam** 
 quem prova é o teste em navegador, ``tests/e2e/test_documentacao_no_navegador.py``.
 """
 
-from __future__ import annotations
-
 from html.parser import HTMLParser
 
 import httpx

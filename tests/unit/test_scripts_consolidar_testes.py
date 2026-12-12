@@ -4,8 +4,6 @@ Um tripwire que não dispara é pior do que nenhum: ele dá a falsa garantia de 
 suíte inteira rodou. Cada condição de reprovação é exercitada aqui.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
 
 import pytest

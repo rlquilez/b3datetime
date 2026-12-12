@@ -5,8 +5,6 @@ que não testa nada. Os casos que mais importam são os de score "vazio" — zer
 avaliados ou zero detectados —, que é o que um run quebrado produz.
 """
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 

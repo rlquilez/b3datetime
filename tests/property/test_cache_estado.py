@@ -11,8 +11,6 @@ verão. Invariantes:
 * expirado ⇔ idade > TTL (estrito), e chave ausente conta como expirada.
 """
 
-from __future__ import annotations
-
 from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 

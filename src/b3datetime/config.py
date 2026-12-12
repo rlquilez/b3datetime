@@ -5,8 +5,6 @@ Não use ``os.getenv`` como default de campo: isso cria uma segunda fonte de amb
 avaliada no import, com nome diferente do que o pydantic-settings resolve.
 """
 
-from __future__ import annotations
-
 from datetime import datetime
 from functools import lru_cache
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit

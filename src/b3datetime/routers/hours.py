@@ -1,7 +1,5 @@
 """Endpoints de horários de operação da B3."""
 
-from __future__ import annotations
-
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, ValidationError
 

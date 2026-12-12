@@ -16,8 +16,6 @@ realmente pintada abaixo dele** (``elementsFromPoint``, com transparências comp
 de cada linha contra o fundo. Uso direto: ``python -m tests.docs.renderizador --saida DIR``.
 """
 
-from __future__ import annotations
-
 import argparse
 import json
 import sys

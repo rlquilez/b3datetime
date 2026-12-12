@@ -138,6 +138,7 @@ max-complexity = 10
 "datetime.datetime.now".msg = "Use get_current_datetime() (b3datetime.config): todo 'agora' passa pelo timezone das settings."
 "datetime.date.today".msg = "Use get_current_datetime().date(): todo 'hoje' passa pelo timezone das settings."
 "time.time".msg = "Para medir duração use time.perf_counter(); para 'agora', get_current_datetime()."
+"__future__.annotations".msg = "Desnecessário desde o 3.14: as anotações já são adiadas nativamente (PEP 649/749), e o futuro import as transforma em strings (PEP 563, semântica antiga). #117"
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = [

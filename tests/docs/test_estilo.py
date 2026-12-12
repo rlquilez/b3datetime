@@ -4,8 +4,6 @@ Cada regra aqui existe por um defeito visto no GitHub ou numa revisão das captu
 lista e o porquê de cada uma estão na skill ``.claude/skills/mermaid-design/SKILL.md``.
 """
 
-from __future__ import annotations
-
 import re
 from typing import Any
 

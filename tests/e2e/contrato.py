@@ -9,8 +9,6 @@ resposta e os schemas vêm do documento servido, e cada resposta é validada con
   campo fora do documentado, tipos compatíveis e a mesma categoria de ``error``.
 """
 
-from __future__ import annotations
-
 from typing import Any
 
 import httpx

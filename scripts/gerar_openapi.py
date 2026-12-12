@@ -10,8 +10,6 @@ Uso:
     PYTHONPATH=src python scripts/gerar_openapi.py --check   # só confere; sai 1 se divergir
 """
 
-from __future__ import annotations
-
 import asyncio
 import json
 import sys

@@ -6,8 +6,6 @@ nenhum dublê e sem container. O E2E faz o mesmo contra a imagem; aqui a falha a
 direto para a linha, e a cobertura conta.
 """
 
-from __future__ import annotations
-
 from collections.abc import AsyncIterator
 from datetime import date
 

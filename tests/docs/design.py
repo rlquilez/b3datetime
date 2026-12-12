@@ -10,8 +10,6 @@ superfície que o próprio diagrama pinta e linhas ≥ 3:1 nos dois fundos do Gi
 (2,56:1 → 3,07:1 no fundo claro; 7,0:1 no escuro).
 """
 
-from __future__ import annotations
-
 from typing import Any
 
 FONTE = (

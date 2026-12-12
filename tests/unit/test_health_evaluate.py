@@ -5,8 +5,6 @@ O estado decide o código HTTP (``unhealthy`` → 503) e, portanto, o que orques
 a regra escrita em português, não contra uma cópia do código.
 """
 
-from __future__ import annotations
-
 from itertools import product
 
 import pytest

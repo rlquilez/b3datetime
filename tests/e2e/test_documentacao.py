@@ -5,8 +5,6 @@ documentação ficou em branco em produção enquanto a suíte seguia verde: a p
 respondia, mas ``/static/*`` não (ver ``tests/api/test_proxy_prefix.py``).
 """
 
-from __future__ import annotations
-
 import re
 from urllib.parse import urljoin
 

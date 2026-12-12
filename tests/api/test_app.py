@@ -1,7 +1,5 @@
 """Raiz, documentação e CORS, em processo e sem I/O (o wiring real fica em tests/integration)."""
 
-from __future__ import annotations
-
 import httpx
 
 from b3datetime.config import Settings

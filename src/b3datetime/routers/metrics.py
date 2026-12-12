@@ -15,8 +15,6 @@ A autenticação é uma dependência da rota, então roda **antes** das outras: 
 toca o Redis.
 """
 
-from __future__ import annotations
-
 from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 

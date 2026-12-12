@@ -19,8 +19,6 @@ Também registra os perfis do Hypothesis (``tests/property``), escolhidos por
   mesmo mutante precisa ser julgado sempre da mesma forma.
 """
 
-from __future__ import annotations
-
 import os
 from collections.abc import AsyncIterator
 from dataclasses import dataclass

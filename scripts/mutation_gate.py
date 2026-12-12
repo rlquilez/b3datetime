@@ -19,8 +19,6 @@ chamado ``src`` (#52) ou com a cobertura ligada no pytest da mutação (todo mut
 Uso: ``python scripts/mutation_gate.py mutants/mutmut-cicd-stats.json sobreviventes.txt``
 """
 
-from __future__ import annotations
-
 import json
 import os
 import sys

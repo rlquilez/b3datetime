@@ -5,8 +5,6 @@ O caso que motivou conferir **valor**, e não só presença: a produção respon
 o HSTS está desligado.
 """
 
-from __future__ import annotations
-
 import email.message
 import io
 import urllib.request

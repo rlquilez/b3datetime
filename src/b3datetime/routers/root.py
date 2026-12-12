@@ -7,8 +7,6 @@ caía em ``/openapi.json`` (a RFC 3986 descarta o último segmento). As páginas
 contrário, continuam com URLs relativas — o browser as resolve contra a URL pública.
 """
 
-from __future__ import annotations
-
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
 

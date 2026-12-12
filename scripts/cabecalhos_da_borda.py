@@ -14,8 +14,6 @@ desfeita no Cloudflare quebra o pipeline em vez de passar despercebida.
 Uso: ``python scripts/cabecalhos_da_borda.py https://api.quilez.cloud/b3datetime``
 """
 
-from __future__ import annotations
-
 import os
 import re
 import sys

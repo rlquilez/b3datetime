@@ -12,8 +12,6 @@ Propriedades, sobre URLs geradas — não sobre meia dúzia de exemplos escolhid
 * **é idempotente**: redigir de novo não muda nada.
 """
 
-from __future__ import annotations
-
 from urllib.parse import parse_qsl, quote, urlsplit
 
 from hypothesis import example, given

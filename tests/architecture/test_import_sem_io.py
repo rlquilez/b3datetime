@@ -14,8 +14,6 @@ esperado e não conta. O teste de integração ``test_import_nao_faz_io`` comple
 com a prova comportamental (Redis numa porta fechada).
 """
 
-from __future__ import annotations
-
 import json
 import subprocess
 import sys

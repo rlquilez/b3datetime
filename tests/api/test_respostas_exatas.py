@@ -6,8 +6,6 @@ envelope **inteiro**: é o que o cliente recebe e o que a documentação exempli
 passava em qualquer teste que só procurasse um trecho.
 """
 
-from __future__ import annotations
-
 import fakeredis
 import fakeredis.aioredis
 import httpx

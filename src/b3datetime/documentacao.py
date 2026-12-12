@@ -23,8 +23,6 @@ Os caminhos são relativos (``./``): o navegador os resolve contra a URL públic
 sem o prefixo do Kong (ver ``OPENAPI_RELATIVE_URL`` em ``main.py``).
 """
 
-from __future__ import annotations
-
 from html import escape
 
 from b3datetime.static import DOCS_CSS, FAVICON, REDOC_JS, SWAGGER_CSS, SWAGGER_INIT_JS, SWAGGER_JS

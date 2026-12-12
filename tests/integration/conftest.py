@@ -9,8 +9,6 @@ alcançável, os testes que dependem dele são pulados — e o job de integraç�
 sobe um Redis como service, reprova se qualquer teste for pulado.
 """
 
-from __future__ import annotations
-
 from collections.abc import AsyncIterator
 
 import pytest

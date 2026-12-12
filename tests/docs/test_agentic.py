@@ -6,8 +6,6 @@ todo aviso fora de :data:`tests.docs.agentic.TOLERADOS` — inclusive ``LABEL_OV
 modelar "passa" no ``verify`` sem verificar nada (era o que acontecia com markdown strings).
 """
 
-from __future__ import annotations
-
 import pytest
 
 from tests.docs.agentic import AM, avisos_relevantes, verificar

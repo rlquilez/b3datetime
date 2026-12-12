@@ -4,8 +4,6 @@ Contagens exatas: cada evento conta uma vez, no lugar certo, e o que o throttle 
 é tentativa de conexão.
 """
 
-from __future__ import annotations
-
 import fakeredis
 import fakeredis.aioredis
 import pytest

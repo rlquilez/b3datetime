@@ -7,8 +7,6 @@ janela real que fazia a API responder `[]` ou "todos os dias são feriado" com H
 para períodos fora da cobertura.
 """
 
-from __future__ import annotations
-
 import logging
 from bisect import bisect_left, bisect_right
 from datetime import date, timedelta

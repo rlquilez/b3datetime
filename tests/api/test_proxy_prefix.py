@@ -10,8 +10,6 @@ Os testes rodam nos três modos de ``proxy_mode``: sem proxy, Kong com ``strip_p
 e Kong com ``strip_path: false``.
 """
 
-from __future__ import annotations
-
 import re
 from pathlib import PurePosixPath
 from urllib.parse import urljoin, urlsplit

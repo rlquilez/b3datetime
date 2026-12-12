@@ -7,8 +7,6 @@ esse drift. Eles dão skip automático quando não há Redis alcançável, entã
 continua verde localmente.
 """
 
-from __future__ import annotations
-
 import pytest
 import redis.asyncio as aioredis
 from redis.exceptions import RedisError

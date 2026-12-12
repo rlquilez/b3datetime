@@ -1,7 +1,5 @@
 """Serviço de Redis: leitura, fallback, reconexão e diagnóstico."""
 
-from __future__ import annotations
-
 import asyncio
 from datetime import datetime
 from zoneinfo import ZoneInfo

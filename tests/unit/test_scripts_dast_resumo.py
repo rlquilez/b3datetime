@@ -5,8 +5,6 @@ dos exemplos de parâmetro, o ZAP alcançava ``/v1/trading-days`` só com ``star
 422 em toda requisição — e nenhum alerta aparecia porque nada era exercitado.
 """
 
-from __future__ import annotations
-
 import json
 from pathlib import Path
 from typing import Any

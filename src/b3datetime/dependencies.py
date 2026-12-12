@@ -7,8 +7,6 @@ app com os seus próprios fakes, sem vazamento entre testes e sem monkeypatch de
 substituir a dependência inteira.
 """
 
-from __future__ import annotations
-
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request, status

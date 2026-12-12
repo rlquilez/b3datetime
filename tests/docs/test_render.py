@@ -7,8 +7,6 @@ pintada, linha abaixo de 3:1 contra o fundo e texto encolhido abaixo do corpo m√
 As capturas v√£o para ``$DIAGRAMAS_CAPTURAS`` quando definido (o CI publica como artefato).
 """
 
-from __future__ import annotations
-
 import os
 from collections.abc import Iterator
 from pathlib import Path

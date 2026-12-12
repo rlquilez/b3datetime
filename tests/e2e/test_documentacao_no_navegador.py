@@ -15,8 +15,6 @@ Renderizar é: o título do contrato na página e **toda operação do contrato*
 sem erro de JavaScript, sem erro de console e sem violação de CSP.
 """
 
-from __future__ import annotations
-
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any
 

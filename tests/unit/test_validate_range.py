@@ -5,8 +5,6 @@ antes de qualquer conta de span, e o span antes da cobertura — senão a mensag
 apontaria a causa errada.
 """
 
-from __future__ import annotations
-
 from datetime import date, timedelta
 
 import pytest

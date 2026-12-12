@@ -1,7 +1,5 @@
 """Endpoints de dias de negociação."""
 
-from __future__ import annotations
-
 import time
 
 import httpx

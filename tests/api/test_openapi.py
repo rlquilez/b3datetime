@@ -4,8 +4,6 @@ O conjunto de rotas vem de ``app.routes`` — e não de uma lista escrita à mã
 um router novo não possa ficar fora da documentação sem que um teste perceba.
 """
 
-from __future__ import annotations
-
 from collections.abc import Iterable, Iterator
 from typing import Any
 

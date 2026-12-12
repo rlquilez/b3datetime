@@ -28,8 +28,6 @@ Ressalva: ``ROOT_PATH`` não pode ser prefixo de uma rota da própria API (``/v1
 começa com o prefixo" ficaria ambígua.
 """
 
-from __future__ import annotations
-
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 # Só scopes que têm caminho. O scope de lifespan não tem ``path``.
