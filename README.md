@@ -1063,6 +1063,8 @@ docker run --rm -v "$PWD":/app -w /app python:3.15-slim sh -c \
   'pip install -q -r requirements-dev.txt && ruff check . && ruff format --check . && mypy && python -m pytest'
 ```
 
+No contêiner, os testes que precisam de Redis, de navegador ou de `git` (o gate dos diagramas) são pulados, com o motivo no relatório. O CI roda cada um deles no seu próprio job.
+
 ### Preparando o Redis
 
 ```bash

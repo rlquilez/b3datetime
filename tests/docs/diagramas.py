@@ -11,6 +11,7 @@ O design system que os testes impõem está em ``.claude/skills/mermaid-design/S
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,6 +22,16 @@ MODELOS = Path(".claude/skills/mermaid-design/modelos")
 BLOCO = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.MULTILINE | re.DOTALL)
 # Pastas que não são documentação publicada do projeto.
 IGNORADOS = (".history/", "node_modules/")
+# Sem git, não há como saber o que o GitHub publica. A python:3.15-slim do `docker run`
+# documentado não tem git (a python:3.14-alpine também não tinha), e o FileNotFoundError na
+# coleta derrubava a suíte inteira. Os módulos deste bloco se pulam com este motivo. No CI o
+# runner tem git, e o job de diagramas reprova qualquer pulo.
+SEM_GIT = "sem git no ambiente: a lista de .md publicados vem do git ls-files"
+
+
+def git_disponivel() -> bool:
+    """Se há um ``git`` no PATH para :func:`arquivos_markdown`."""
+    return shutil.which("git") is not None
 
 
 @dataclass(frozen=True)

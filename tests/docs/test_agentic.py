@@ -11,10 +11,12 @@ from __future__ import annotations
 import pytest
 
 from tests.docs.agentic import AM, avisos_relevantes, verificar
-from tests.docs.diagramas import Diagrama, diagramas
+from tests.docs.diagramas import SEM_GIT, Diagrama, diagramas, git_disponivel
 
 pytestmark = pytest.mark.diagramas
 
+if not git_disponivel():
+    pytest.skip(SEM_GIT, allow_module_level=True)
 TODOS = diagramas()
 
 

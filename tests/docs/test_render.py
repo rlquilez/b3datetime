@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from tests.docs.diagramas import Diagrama, diagramas
+from tests.docs.diagramas import SEM_GIT, Diagrama, diagramas, git_disponivel
 from tests.docs.renderizador import COLUNA, FUNDOS, MERMAID_JS, medir
 
 if TYPE_CHECKING:
@@ -25,6 +25,8 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.diagramas
 sync_api = pytest.importorskip("playwright.sync_api")
 
+if not git_disponivel():
+    pytest.skip(SEM_GIT, allow_module_level=True)
 TODOS = diagramas()
 CAPTURAS = os.environ.get("DIAGRAMAS_CAPTURAS")
 

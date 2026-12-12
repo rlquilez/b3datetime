@@ -874,6 +874,8 @@ docker run --rm -v "$PWD":/app -w /app python:3.15-slim sh -c \
   'pip install -q -r requirements-dev.txt && python -m pytest'
 ```
 
+Ali, a integração (sem Redis), o navegador (sem Playwright) e os diagramas (sem `git`, de onde vem a lista de `.md` publicados) são pulados, com o motivo no relatório. Antes do pulo, a falta do `git` derrubava a coleta inteira, e isso desde a `python:3.14-alpine`, que também não o tinha.
+
 Com um 3.15 (por exemplo, `uv venv --python 3.15 .venv`):
 
 ```bash

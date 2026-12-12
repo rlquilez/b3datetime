@@ -14,8 +14,17 @@ import yaml
 
 from tests.docs.agentic import LIMITE_DE_ROTULO, para_agentic
 from tests.docs.design import AJUSTES, CLASSES, CONFIGS, CORES, GRUPOS, PAINEL
-from tests.docs.diagramas import FRONTMATTER, Diagrama, diagramas, extrair
+from tests.docs.diagramas import (
+    FRONTMATTER,
+    SEM_GIT,
+    Diagrama,
+    diagramas,
+    extrair,
+    git_disponivel,
+)
 
+if not git_disponivel():
+    pytest.skip(SEM_GIT, allow_module_level=True)
 TODOS = diagramas()
 IDS = [d.id for d in TODOS]
 LIMITE_DE_TRANSICAO = 28

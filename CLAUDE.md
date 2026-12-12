@@ -47,6 +47,8 @@ docker run --rm -v "$PWD":/app -w /app python:3.15-slim sh -c \
   'pip install -q -r requirements-dev.txt && python -m pytest'
 ```
 
+There, the Redis-backed integration tests, Playwright and the diagram gate skip with their reason. The image has no `git`, and `tests/docs/diagramas.py` lists the published `.md` files with `git ls-files`; without the skip, the `FileNotFoundError` at collection killed the whole run. CI runs each of them in its own job, with a no-skip tripwire.
+
 With a 3.15 interpreter available:
 
 ```bash
