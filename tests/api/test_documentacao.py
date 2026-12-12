@@ -136,18 +136,13 @@ def test_titulo_e_url_sao_escapados() -> None:
     assert 'spec-url="./a&quot;b.json"' in pagina_redoc("t", './a"b.json')
 
 
-def test_toda_interpolacao_e_escapada_e_o_texto_fixo_nao() -> None:
-    """O escape vem do modelo t-string (#119), não de quem escreve o campo: o texto fixo do
-    modelo passa intacto, e qualquer valor interpolado, de qualquer tipo, sai escapado."""
-    valor = '<a href="x">'
-    assert _html(t"<p>{valor}</p>") == "<p>&lt;a href=&quot;x&quot;&gt;</p>"
-    numero = 7
-    assert _html(t"<i>{numero}</i>") == "<i>7</i>"
+def test_todo_valor_e_escapado_e_o_texto_fixo_nao() -> None:
+    """O escape vem de ``_html`` (#119), não de quem escreve o campo: o texto fixo do modelo
+    passa intacto, e todo valor sai escapado, inclusive os que hoje são constantes."""
+    assert _html("<p>{a}</p>", a='<a href="x">') == "<p>&lt;a href=&quot;x&quot;&gt;</p>"
+    assert _html('<i class="{a}">{b}</i>', a="x'y", b="&") == '<i class="x&#x27;y">&amp;</i>'
 
 
-def test_conversao_e_formato_valem_antes_do_escape() -> None:
-    texto = "a'b"
-    assert _html(t"{texto!r}") == "&quot;a&#x27;b&quot;"
-    numero = 7
-    assert _html(t"[{numero:>3}]") == "[  7]"
-    assert _html(t"{'<b>'!s:>5}") == "  &lt;b&gt;"
+def test_campo_sem_valor_e_erro_e_nao_texto_cru() -> None:
+    with pytest.raises(KeyError, match="faltando"):
+        _html("<p>{faltando}</p>", outro="x")
