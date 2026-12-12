@@ -7,6 +7,8 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não publicado]
 
+## [2.2.0] - 2026-12-12
+
 ### Adicionado
 
 - **Endpoint `GET /metrics`** com as métricas da aplicação no formato do Prometheus (texto clássico ou OpenMetrics, conforme o `Accept`), para qualquer coletor compatível. Expõe as requisições HTTP por método, **template** de rota e status, além de um histograma de latência; o estado do Redis, do cache local e do calendário; a versão e o commit em execução; e as métricas padrão do processo e do Python. **Vem desligado** (`404`) e só é ligado pela variável `METRICS_TOKEN` do container, que precisa ter pelo menos 32 caracteres. Ligado, exige `Authorization: Bearer <token>` e responde `401` sem ele. Fica fora do OpenAPI, porque é endpoint de operação e não faz parte do contrato. (#107)
@@ -214,7 +216,8 @@ Primeira versão da API, desenvolvida entre 2025-12-26 e 2026-03-12.
 - Imagem Docker multi-arquitetura (`linux/amd64`, `linux/arm64`) publicada por GitHub Actions.
 - Timezone `America/Sao_Paulo` em todas as operações de data e hora.
 
-[Não publicado]: https://github.com/rlquilez/b3datetime/compare/v2.1.1...HEAD
+[Não publicado]: https://github.com/rlquilez/b3datetime/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/rlquilez/b3datetime/compare/v2.1.1...v2.2.0
 [2.1.1]: https://github.com/rlquilez/b3datetime/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/rlquilez/b3datetime/compare/v2.0.4...v2.1.0
 [2.0.4]: https://github.com/rlquilez/b3datetime/compare/v2.0.3...v2.0.4
