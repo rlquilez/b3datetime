@@ -9,5 +9,8 @@
   "devDependencies": {
     "agentic-mermaid": "0.4.1",
     "mermaid": "12.1.0"
+  },
+  "overrides": {
+    "katex": "^0.19.1"
   }
 }

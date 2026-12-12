@@ -67,6 +67,12 @@ updates:
     ignore:
       - dependency-name: "mermaid"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # O 0.5.x falha com INTERNAL_ERROR ("No certified layout after 4 bounded
+      # attempts") no Mapa de módulos do README, inclusive na versão já aprovada dele: é
+      # o motor de layout do próprio am, não um defeito que ele aponte (#106). Fica no
+      # 0.4.1 até uma versão certificar o diagrama; reavaliar à mão.
+      - dependency-name: "agentic-mermaid"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
   # A base é python:3.14-alpine fixada por digest: o que chega aqui são os digests
   # novos da mesma tag (patches do Python e do Alpine), testados pelo CI no PR antes
