@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+import re
+from pathlib import Path
+
 import httpx
 import pytest
 
@@ -101,4 +105,29 @@ def test_versoes_declaradas_batem_com_os_assets_vendorizados() -> None:
     um arquivo sem a constante (ou o contrário) deixa a versão anunciada mentindo — e é por
     ela que se acompanha CVE de biblioteca JS vendorizada, que nem Dependabot nem Trivy veem."""
     assert SWAGGER_UI_VERSION in (STATIC_DIR / SWAGGER_JS).read_text(encoding="utf-8")
-    assert f'"{REDOC_VERSION}"' in (STATIC_DIR / REDOC_JS).read_text(encoding="utf-8")
+    # O cabeçalho de licença do bundle do 3.x; o 2.x trazia a versão entre aspas.
+    assert f"Version: {REDOC_VERSION}\n" in (STATIC_DIR / REDOC_JS).read_text(encoding="utf-8")
+
+
+# O DOMPurify embutido em cada bundle: o sanitizador de HTML das duas páginas e a origem de
+# todo alerta de XSS dos assets (#105). Fixado aqui porque é ele, e não a versão do bundle,
+# que decide os advisories: trocar um bundle sem rever esta tabela (e o #111, que acompanha
+# os advisories abaixo da 3.5) reprova. O ZAP não lê todo formato: o `n.version="3.4.13"`
+# minificado do ReDoc 2.5.4 passou despercebido por ele.
+DOMPURIFY_EMBUTIDO = {SWAGGER_JS: "3.4.17", REDOC_JS: "3.4.17"}
+_VERSAO_DO_DOMPURIFY = re.compile(r'DOMPurify(?:\.version="| )(\d+\.\d+\.\d+)')
+
+
+@pytest.mark.parametrize(("bundle", "versao"), DOMPURIFY_EMBUTIDO.items())
+def test_dompurify_embutido_e_o_documentado(bundle: str, versao: str) -> None:
+    texto = (STATIC_DIR / bundle).read_text(encoding="utf-8")
+    assert set(_VERSAO_DO_DOMPURIFY.findall(texto)) == {versao}
+
+
+def test_manifesto_do_dependabot_acompanha_as_constantes() -> None:
+    """``tests/assets_vendorizados/package.json`` só existe para o Dependabot avisar de
+    versão nova dos bundles (#111). Desalinhado das constantes, ele avisaria da versão
+    errada, ou deixaria de avisar."""
+    manifesto = Path(__file__).resolve().parents[1] / "assets_vendorizados" / "package.json"
+    dependencias = json.loads(manifesto.read_text(encoding="utf-8"))["dependencies"]
+    assert dependencias == {"redoc": REDOC_VERSION, "swagger-ui-dist": SWAGGER_UI_VERSION}

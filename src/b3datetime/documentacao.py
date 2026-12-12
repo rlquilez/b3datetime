@@ -9,9 +9,15 @@ script ou estilo inline: a inicialização do Swagger UI está em
 estilo da página do ReDoc, em ``static/assets/documentacao.css``.
 
 O que só a borda pode liberar: o ReDoc injeta estilos em tempo de execução
-(styled-components), então ``/redoc`` exige ``style-src 'unsafe-inline'``. A busca do
-ReDoc fica desligada (``disable-search``): ela criava um worker a partir de ``blob:``, que
-``script-src 'self'`` bloqueia.
+(styled-components), então ``/redoc`` exige ``style-src 'unsafe-inline'``.
+
+O ReDoc é o 3.x (#111): o bundle é um módulo ES (``<script type="module">``; como script
+clássico a página fica em branco) e a busca, que não tem mais como ser desligada, roda na
+própria página. A do 2.x criava um worker a partir de ``blob:``, que ``script-src 'self'``
+bloqueia, e ficava desligada. A telemetria, ligada por padrão no 3.x, sai com
+``disable-telemetry="true"`` (o valor literal ``true``; o atributo sozinho não desliga):
+sem ela, a página tentaria mandar dados de uso para a Redocly, e o ``connect-src 'self'``
+da borda bloquearia a cada visita.
 
 Os caminhos são relativos (``./``): o navegador os resolve contra a URL pública, com ou
 sem o prefixo do Kong (ver ``OPENAPI_RELATIVE_URL`` em ``main.py``).
@@ -51,8 +57,8 @@ _REDOC = """<!DOCTYPE html>
 </head>
 <body>
 <noscript>O ReDoc precisa de JavaScript para exibir a documentação.</noscript>
-<redoc spec-url="{openapi}" disable-search="true"></redoc>
-<script src="./static/{bundle}"></script>
+<redoc spec-url="{openapi}" disable-telemetry="true"></redoc>
+<script type="module" src="./static/{bundle}"></script>
 </body>
 </html>
 """
@@ -71,7 +77,7 @@ def pagina_swagger(titulo: str, openapi_url: str) -> str:
 
 
 def pagina_redoc(titulo: str, openapi_url: str) -> str:
-    """HTML de ``/redoc``: o ReDoc, sem estilo inline e sem a busca (worker ``blob:``)."""
+    """HTML de ``/redoc``: o ReDoc 3, sem estilo inline e sem telemetria."""
     return _REDOC.format(
         titulo=escape(titulo),
         openapi=escape(openapi_url),

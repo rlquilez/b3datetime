@@ -468,19 +468,19 @@ O `/metrics` fica fora do contrato e, portanto, fora da cobertura de 100% acima.
 
 Conferir que página e assets respondem 200 não pegava nenhum dos dois. Agora o teste abre `/docs` e `/redoc` e exige:
 
-- o título e **toda operação do contrato** visíveis;
-- o *Try it out* executando de fato um `GET /v1/hours` pela página;
+- o título e **toda operação do contrato** visíveis (no ReDoc 3, que mostra uma tag por vez em rotas `#/<tag>/<operationId>`, cada operação é aberta pelo menu lateral);
+- o *Try it out* executando de fato um `GET /v1/hours` pela página, e a busca do ReDoc devolvendo resultado;
 - nenhum erro de JavaScript, de console ou de CSP.
 
-As exceções aceitas são duas, ambas bloqueios desejados: o logo do ReDoc, que vem de `cdn.redoc.ly`, e o beacon do Cloudflare Web Analytics.
+As exceções aceitas são duas, ambas bloqueios desejados: o logo do ReDoc, que vem de `cdn.redoc.ly` (`logo-mini-full.svg` no 3.x), e o beacon do Cloudflare Web Analytics.
 
-Contra a imagem, a **CSP da borda é injetada** em toda resposta, para a documentação sobreviver a ela antes de ser publicada. Contra a produção (pós-deploy), valem os headers reais. Visto reprovando: contra a imagem anterior à correção, o `/docs` não renderiza e o `/redoc` acusa o worker `blob:` bloqueado. O Playwright fica em `requirements-browser.txt`, fora do `requirements-dev.txt`, porque não tem wheel para musl; sem ele, o módulo é pulado (`importorskip`), e no CI o job de E2E reprova qualquer pulo.
+Contra a imagem, a **CSP da borda é injetada** em toda resposta, para a documentação sobreviver a ela antes de ser publicada. Contra a produção (pós-deploy), valem os headers reais. Visto reprovando: contra a imagem anterior à correção, o `/docs` não renderiza e o `/redoc` acusa o worker `blob:` bloqueado. Na troca para o ReDoc 3 (#111), o teste antigo reprovou porque as operações deixaram de estar todas numa página só; a versão nova abre cada uma pela rota dela. O Playwright fica em `requirements-browser.txt`, fora do `requirements-dev.txt`, porque só os jobs que abrem navegador precisam dele (e de um Chromium baixado à parte); sem ele, o módulo é pulado (`importorskip`), e no CI o job de E2E reprova qualquer pulo.
 
 ### DAST — `tests/dast/`
 
 SAST e SCA leem código e manifestos; o DAST **ataca a aplicação rodando**. É o único bloco que enxerga três coisas:
 
-- os **assets JavaScript vendorizados** (`src/b3datetime/static/assets/`: Swagger UI e ReDoc). Nenhum manifesto os declara, então nem o Dependabot nem o Trivy sabem que existem;
+- os **assets JavaScript vendorizados** (`src/b3datetime/static/assets/`: Swagger UI e ReDoc). Nenhum gerenciador os instala, então o Trivy não sabe que existem. O Dependabot só sabe pelo manifesto `tests/assets_vendorizados/package.json`, criado para ele avisar de versão nova (#111). Como o ZAP não reconhece todo formato de versão (não viu o `n.version="3.4.13"` minificado do ReDoc 2.5.4), `api/test_static.py` fixa o DOMPurify embutido em cada bundle;
 - o comportamento HTTP da imagem diante de entrada hostil: injeção, *path traversal*, divulgação de informação, respostas de erro;
 - os headers de segurança das respostas.
 

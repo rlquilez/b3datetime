@@ -44,8 +44,8 @@ REDOC_ESPERADO = """<!DOCTYPE html>
 </head>
 <body>
 <noscript>O ReDoc precisa de JavaScript para exibir a documentação.</noscript>
-<redoc spec-url="./openapi.json" disable-search="true"></redoc>
-<script src="./static/redoc.standalone.js"></script>
+<redoc spec-url="./openapi.json" disable-telemetry="true"></redoc>
+<script type="module" src="./static/redoc.standalone.js"></script>
 </body>
 </html>
 """
@@ -103,9 +103,10 @@ async def test_docs_e_a_pagina_esperada(client: httpx.AsyncClient) -> None:
     assert r.text == SWAGGER_ESPERADO
 
 
-async def test_redoc_e_a_pagina_esperada_sem_busca(client: httpx.AsyncClient) -> None:
-    """``disable-search``: a busca do ReDoc cria um worker a partir de ``blob:``, que
-    ``script-src 'self'`` bloqueia."""
+async def test_redoc_e_a_pagina_esperada_sem_telemetria(client: httpx.AsyncClient) -> None:
+    """``disable-telemetry="true"``: o ReDoc 3 manda dados de uso para a Redocly por padrão,
+    e o ``connect-src 'self'`` da borda bloquearia a cada visita. ``type="module"``: o
+    bundle do 3.x é um módulo ES e, como script clássico, a página fica em branco."""
     r = await client.get("/redoc")
     assert r.text == REDOC_ESPERADO
 

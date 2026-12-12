@@ -74,6 +74,25 @@ updates:
       - dependency-name: "agentic-mermaid"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
 
+  # Os bundles do Swagger UI e do ReDoc são vendorizados em src/b3datetime/static/assets/,
+  # fora de qualquer gerenciador: nem o Dependabot nem o Trivy os enxergam, e o ZAP só
+  # reconhece alguns formatos de versão (não viu o DOMPurify 3.4.13 do ReDoc 2.5.4). Este
+  # manifesto existe só para o Dependabot abrir PR quando sair versão nova, o gatilho para
+  # trocar o arquivo e rever o DOMPurify embutido (#111). Ninguém roda npm install nele, e
+  # tests/api/test_static.py exige que as versões batam com as constantes do pacote static.
+  - package-ecosystem: "npm"
+    directory: "/tests/assets_vendorizados"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "security"]
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore"
+    groups:
+      assets-vendorizados:
+        patterns: ["*"]
+
   # A base é python:3.15-slim fixada por digest: o que chega aqui são os digests
   # novos da mesma tag (patches do Python e do Debian), testados pelo CI no PR antes
   # de serem adotados. Trocar de Python (3.16) é decisão deliberada — mexe no CI, em

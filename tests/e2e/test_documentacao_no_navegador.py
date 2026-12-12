@@ -18,7 +18,7 @@ sem erro de JavaScript, sem erro de console e sem violação de CSP.
 from __future__ import annotations
 
 from collections.abc import Iterator
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -43,15 +43,16 @@ CSP_DO_DOCS = (
     "form-action 'none'"
 )
 # O ReDoc injeta estilos em tempo de execução (styled-components): é o mínimo a mais que
-# /redoc exige. A busca dele (worker a partir de blob:) está desligada na página.
+# /redoc exige. A busca do ReDoc 3 roda na própria página; a do 2.x criava um worker a
+# partir de blob: e precisava ficar desligada (#111).
 CSP_DO_REDOC = CSP_DO_DOCS.replace("style-src 'self'", "style-src 'self' 'unsafe-inline'")
 CSP_POR_PAGINA = {"/docs": CSP_DO_DOCS, "/redoc": CSP_DO_REDOC}
 
 # Violações aceitas, cada uma com motivo — bloquear é o desejado, nada de terceiros:
 TOLERADOS = (
     # o logo de atribuição do ReDoc vem de cdn.redoc.ly, fixo no bundle e sem opção para
-    # desligar; o componente se esconde sozinho quando a imagem falha;
-    "https://cdn.redoc.ly/redoc/logo-mini.svg",
+    # desligar; o componente mostra só o texto quando a imagem falha;
+    "https://cdn.redoc.ly/redoc/logo-mini-full.svg",
     # o beacon do Cloudflare Web Analytics, que a borda injeta nas páginas HTML e a própria
     # CSP da borda bloqueia (só em produção).
     "https://static.cloudflareinsights.com/beacon.min.js",
@@ -142,18 +143,52 @@ def test_try_it_out_do_swagger_executa_uma_chamada_real(
         page.close()
 
 
+def _operacoes_por_tag(contrato: Contrato) -> dict[str, list[dict[str, Any]]]:
+    por_tag: dict[str, list[dict[str, Any]]] = {}
+    for item in contrato.documento["paths"].values():
+        for operacao in item.values():
+            por_tag.setdefault(operacao["tags"][0], []).append(operacao)
+    return por_tag
+
+
 def test_redoc_renderiza_todas_as_operacoes(
     navegador: Browser, principal: Ambiente, contrato: Contrato
 ) -> None:
+    """O ReDoc 3 mostra uma tag por vez, em rotas de hash (``#/<tag>/<operationId>``): cada
+    operação do contrato é aberta pelo menu lateral e precisa aparecer com o seu summary."""
     page, erros = _abrir(navegador, principal, "/redoc")
     try:
         titulo = page.locator("h1").first
         titulo.wait_for(timeout=TEMPO_LIMITE_MS)
         assert contrato.documento["info"]["title"] in titulo.inner_text()
-        for caminho, item in contrato.documento["paths"].items():
-            for operacao in item.values():
-                seletor = f'[data-section-id$="/operation/{operacao["operationId"]}"]'
-                assert page.locator(seletor).count() >= 1, f"{caminho} não aparece no /redoc"
+        abertas = 0
+        for tag, operacoes in _operacoes_por_tag(contrato).items():
+            page.locator('a[href^="#/"]').filter(has_text=tag).first.click()
+            for operacao in operacoes:
+                page.locator(f'a[href$="/{operacao["operationId"]}"]').first.click()
+                conteudo = page.locator("#api-content").get_by_text(operacao["summary"], exact=True)
+                conteudo.first.wait_for(timeout=TEMPO_LIMITE_MS)
+                assert page.url.endswith(f"/{operacao['operationId']}"), page.url
+                abertas += 1
+        assert abertas == len(contrato.operacoes())
+        assert _sem_erros(erros) == []
+    finally:
+        page.close()
+
+
+def test_busca_do_redoc_funciona_sob_a_csp(
+    navegador: Browser, principal: Ambiente, contrato: Contrato
+) -> None:
+    """A busca do ReDoc 3 não tem como ser desligada. Sob a CSP da borda, ela precisa
+    funcionar sem worker de ``blob:`` — um worker bloqueado viraria erro de console."""
+    page, erros = _abrir(navegador, principal, "/redoc")
+    try:
+        page.locator("h1").first.wait_for(timeout=TEMPO_LIMITE_MS)
+        operacao = next(iter(contrato.documento["paths"].values()))["get"]
+        page.get_by_test_id("search-trigger").click()
+        page.get_by_placeholder("Search docs...").fill(operacao["summary"])
+        resultado = page.locator('[data-component-name="Search/SearchItem"]')
+        resultado.filter(has_text=operacao["summary"]).first.wait_for(timeout=TEMPO_LIMITE_MS)
         assert _sem_erros(erros) == []
     finally:
         page.close()

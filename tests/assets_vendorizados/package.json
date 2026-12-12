@@ -1,0 +1,9 @@
+{
+  "name": "b3datetime-assets-vendorizados",
+  "private": true,
+  "description": "Só para o Dependabot avisar de versão nova dos bundles copiados para src/b3datetime/static/assets/ (o que importa é o DOMPurify embutido, #111). Ninguém instala isto; tests/api/test_static.py exige que as versões batam com SWAGGER_UI_VERSION e REDOC_VERSION.",
+  "dependencies": {
+    "redoc": "3.3.0",
+    "swagger-ui-dist": "5.36.0"
+  }
+}
