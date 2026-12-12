@@ -66,5 +66,5 @@ def test_dependabot_acompanha_cada_dockerfile(dockerfile: Path) -> None:
     """Um digest fixado sem Dependabot congela a imagem — e as correções de segurança dela."""
     config = yaml.safe_load((RAIZ / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
     docker = [u for u in config["updates"] if u["package-ecosystem"] == "docker"]
-    diretorios = {d for u in docker for d in u.get("directories", [u.get("directory")])}
+    diretorios = {*u.get("directories", [u.get("directory")]) for u in docker}
     assert _dir_do_dependabot(dockerfile) in diretorios

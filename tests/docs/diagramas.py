@@ -88,9 +88,8 @@ def arquivos_markdown(raiz: Path = RAIZ) -> list[str]:
 def diagramas(raiz: Path = RAIZ) -> list[Diagrama]:
     """Todos os diagramas Mermaid do repositório: os blocos dos ``.md`` e os modelos."""
     blocos = [
-        d
+        *extrair(arquivo, (raiz / arquivo).read_text(encoding="utf-8"))
         for arquivo in arquivos_markdown(raiz)
-        for d in extrair(arquivo, (raiz / arquivo).read_text(encoding="utf-8"))
     ]
     modelos = [
         Diagrama(str(MODELOS / m.name), 0, 1, m.read_text(encoding="utf-8"))

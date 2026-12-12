@@ -44,11 +44,7 @@ def _forma(corpo: Any, exemplo: Any, onde: str = "$") -> list[str]:
     if isinstance(exemplo, list):
         if not isinstance(corpo, list):
             return [f"{onde}: esperado lista, veio {type(corpo).__name__}"]
-        return (
-            [p for item in corpo[:1] for p in _forma(item, exemplo[0], f"{onde}[0]")]
-            if exemplo
-            else []
-        )
+        return [*_forma(item, exemplo[0], f"{onde}[0]") for item in corpo[:1]] if exemplo else []
     if isinstance(exemplo, bool) or isinstance(corpo, bool):
         ok = isinstance(exemplo, bool) and isinstance(corpo, bool)
     elif isinstance(exemplo, int | float):

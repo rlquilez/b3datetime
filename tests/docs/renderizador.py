@@ -361,7 +361,7 @@ def main(argv: list[str]) -> int:
     (opcoes.saida / "relatorio.json").write_text(
         json.dumps(relatorio, ensure_ascii=False, indent=1)
     )
-    falhas = [f for m in medicoes for f in m.falhas()]
+    falhas = [*m.falhas() for m in medicoes]
     sys.stdout.writelines(f"{falha}\n" for falha in falhas)
     sys.stdout.write(f"{len(medicoes)} renders, {len(falhas)} falhas; capturas em {opcoes.saida}\n")
     return 1 if falhas else 0

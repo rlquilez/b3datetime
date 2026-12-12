@@ -198,9 +198,7 @@ _HORARIOS = [
 CASOS: list[Caso] = [
     Caso("/", 200, "metadados"),
     *[
-        caso
-        for caminho, chave, sucesso in _HORARIOS
-        for caso in (
+        *(
             Caso(caminho, 200, "valores do Redis", verificar=sucesso),
             Caso(
                 caminho,
@@ -218,6 +216,7 @@ CASOS: list[Caso] = [
                 verificar=_redis_indisponivel,
             ),
         )
+        for caminho, chave, sucesso in _HORARIOS
     ],
     Caso("/v1/calendar-info", 200, "limites", verificar=_info_valido),
     Caso(

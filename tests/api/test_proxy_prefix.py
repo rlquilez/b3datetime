@@ -168,7 +168,7 @@ def _links(node: object) -> list[str]:
     if isinstance(node, str):
         return [node] if node.startswith("/") else []
     if isinstance(node, dict):
-        return [link for value in node.values() for link in _links(value)]
+        return [*_links(value) for value in node.values()]
     return []
 
 

@@ -115,7 +115,7 @@ class Orquestrador:
         return int(docker("port", nome, f"{porta}/tcp").splitlines()[0].rsplit(":", 1)[1])
 
     def subir_app(self, papel: str, **env: str) -> str:
-        opcoes = [x for k, v in {"ROOT_PATH": PREFIXO, **env}.items() for x in ("-e", f"{k}={v}")]
+        opcoes = [*("-e", f"{k}={v}") for k, v in {"ROOT_PATH": PREFIXO, **env}.items()]
         return self.subir(papel, self.imagem, *opcoes, porta=8000)
 
     def subir_redis(self, papel: str) -> str:

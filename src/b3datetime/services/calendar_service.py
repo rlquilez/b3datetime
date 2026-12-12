@@ -7,19 +7,15 @@ janela real que fazia a API responder `[]` ou "todos os dias são feriado" com H
 para períodos fora da cobertura.
 """
 
-# Imports preguiçosos (PEP 810): só build_bvmf_calendar, no lifespan, usa estes módulos.
-# Importar a app (testes de componente, gerar_openapi, coleta do pytest) não paga os
-# ~390 ms de pandas e exchange_calendars (#118); tests/architecture/test_import_sem_io.py
-# trava isso. É a forma compatível da PEP, e não `lazy import`, porque o analisador do
-# SonarQube ainda lê o código com a gramática do 3.14, onde a palavra-chave não existe.
-__lazy_modules__ = ["exchange_calendars", "pandas"]
-
 import logging
 from bisect import bisect_left, bisect_right
 from datetime import date, timedelta
 
-import exchange_calendars as xcals
-import pandas as pd
+# Preguiçosos (PEP 810): só build_bvmf_calendar, no lifespan, usa estes módulos. Importar a
+# app (testes de componente, gerar_openapi, coleta do pytest) não paga os ~390 ms de pandas
+# e exchange_calendars (#118); tests/architecture/test_import_sem_io.py trava isso.
+lazy import exchange_calendars as xcals
+lazy import pandas as pd
 
 from b3datetime.config import Settings
 

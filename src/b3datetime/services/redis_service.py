@@ -16,18 +16,15 @@ Pontos de projeto que existem por causa de defeitos concretos:
   indisponível" quando o Redis estava no ar e faltava apenas um ``SET``.
 """
 
-# Imports preguiçosos (PEP 810): o cliente só nasce no lifespan (#118). Forma compatível,
-# como em calendar_service.py.
-__lazy_modules__ = ["redis.asyncio", "redis.exceptions"]
-
 import asyncio
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
-import redis.asyncio as aioredis
-from redis.exceptions import RedisError
+# Preguiçosos (PEP 810): o cliente só nasce no lifespan (#118).
+lazy import redis.asyncio as aioredis
+lazy from redis.exceptions import RedisError
 
 from b3datetime.config import Settings, get_current_datetime
 
