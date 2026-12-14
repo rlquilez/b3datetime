@@ -15,9 +15,9 @@ pytest-randomly==5.1.0
 # Validação das respostas E2E contra o JSON Schema 2020-12 do OpenAPI 3.1 servido.
 jsonschema==4.26.0
 # Testes baseados em propriedades (tests/property).
-hypothesis==6.170.29
+hypothesis==6.170.32
 # Fuzzing da API inteira a partir do contrato OpenAPI (tests/property/test_api_schemathesis.py).
-schemathesis==4.35.0
+schemathesis==4.35.1
 # Oráculo da Páscoa nos testes de propriedade (já vem com o pandas; declarado por ser importado direto).
 python-dateutil==4.0.0
 # Leitura da árvore de sites exportada pelo ZAP (scripts/dast_resumo.py). Já vem com o
