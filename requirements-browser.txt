@@ -5,4 +5,4 @@
 # (`playwright install`), e os blocos em processo não abrem navegador. Sem ele, o módulo
 # do teste é pulado (importorskip), como no `docker run python:3.15-slim` documentado; no
 # CI ele é instalado nos jobs que coletam tests/e2e, e o job de E2E reprova qualquer pulo.
-playwright==1.65.3
+playwright==1.66.0
