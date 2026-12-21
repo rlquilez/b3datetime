@@ -11,7 +11,7 @@ name: b3stack
 
 services:
   redis:
-    image: redis:8.10-alpine@sha256:3811787313eba226a2ef38658c6ccb91cd5e110edc89c37767de373120a0e5a0
+    image: redis:8.12-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 2s
@@ -20,7 +20,7 @@ services:
 
   # Grava os horários e sai: a API responde 200 em /v1/hours desde a primeira requisição.
   seed:
-    image: redis:8.10-alpine@sha256:3811787313eba226a2ef38658c6ccb91cd5e110edc89c37767de373120a0e5a0
+    image: redis:8.12-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
     depends_on:
       redis:
         condition: service_healthy
