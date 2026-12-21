@@ -437,7 +437,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: bandit
         run: bandit -r src -c pyproject.toml -f sarif -o bandit.sarif --exit-zero
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: bandit.sarif
           category: bandit
@@ -474,7 +474,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: zizmor --format sarif --no-exit-codes .github/ > zizmor.sarif
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: zizmor.sarif
           category: zizmor
@@ -532,7 +532,7 @@ jobs:
 
       - name: Breaking changes (bloqueante — o MAJOR não subiu)
         if: steps.base.outputs.major_subiu == 'false'
-        uses: oasdiff/oasdiff-action/breaking@4f50425ca28af94d3ece0bd23d5a59bc321eacd8 # v0.2.4
+        uses: oasdiff/oasdiff-action/breaking@e121779cea29e45c91eb4c399bc45a53efddf584 # v0.2.6
         with:
           base: base-openapi.json
           revision: tests/contract/openapi.json
@@ -543,7 +543,7 @@ jobs:
 
       - name: Breaking changes (informativo — o MAJOR subiu)
         if: steps.base.outputs.major_subiu == 'true'
-        uses: oasdiff/oasdiff-action/breaking@4f50425ca28af94d3ece0bd23d5a59bc321eacd8 # v0.2.4
+        uses: oasdiff/oasdiff-action/breaking@e121779cea29e45c91eb4c399bc45a53efddf584 # v0.2.6
         with:
           base: base-openapi.json
           revision: tests/contract/openapi.json
@@ -551,7 +551,7 @@ jobs:
           github-token: ""
 
       - name: Changelog do contrato
-        uses: oasdiff/oasdiff-action/changelog@4f50425ca28af94d3ece0bd23d5a59bc321eacd8 # v0.2.4
+        uses: oasdiff/oasdiff-action/changelog@e121779cea29e45c91eb4c399bc45a53efddf584 # v0.2.6
         with:
           base: base-openapi.json
           revision: tests/contract/openapi.json
@@ -635,12 +635,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: ${{ matrix.language }}
           build-mode: none
           queries: security-extended
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           category: "/language:${{ matrix.language }}"
 
@@ -668,7 +668,7 @@ jobs:
           exit-code: "0"
         env:
           TRIVY_SKIP_DB_UPDATE: false
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: trivy-fs.sarif
           category: trivy-fs
@@ -765,7 +765,7 @@ jobs:
           output: trivy-image.sarif
           ignore-unfixed: true
           exit-code: "0"
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: trivy-image.sarif
           category: trivy-image
