@@ -15,9 +15,9 @@ pytest-randomly==5.1.0
 # Validação das respostas E2E contra o JSON Schema 2020-12 do OpenAPI 3.1 servido.
 jsonschema==4.26.0
 # Testes baseados em propriedades (tests/property).
-hypothesis==6.170.29
+hypothesis==6.173.3
 # Fuzzing da API inteira a partir do contrato OpenAPI (tests/property/test_api_schemathesis.py).
-schemathesis==4.35.0
+schemathesis==4.36.0
 # Oráculo da Páscoa nos testes de propriedade (já vem com o pandas; declarado por ser importado direto).
 python-dateutil==4.0.0
 # Leitura da árvore de sites exportada pelo ZAP (scripts/dast_resumo.py). Já vem com o
@@ -25,13 +25,13 @@ python-dateutil==4.0.0
 PyYAML==6.0.4
 
 # --- qualidade ---
-ruff==0.17.6
+ruff==0.17.7
 # Contratos de arquitetura (dependências entre módulos) — [tool.importlinter] no pyproject.
 import-linter==2.17
 # Código morto: funções/atributos sem uso, dependências sem uso e fixtures órfãs.
 vulture==2.16
 deptry==0.25.1
-pytest-deadfixtures==4.0.0
+pytest-deadfixtures==4.0.1
 # Teste de mutação ([tool.mutmut]; gate em scripts/mutation_gate.py).
 mutmut==3.10.0
 mypy==2.4.1
